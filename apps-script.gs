@@ -116,9 +116,14 @@ function todayQuiz_(name) {
     const j = seed % (i + 1); const t = order[i]; order[i] = order[j]; order[j] = t;
   }
   // I열 '필수(O)'에 O가 있는 문제는 모든 사람에게 꼭 나오고, 나머지 칸을 랜덤 문제로 채워요
-  const must = order.filter(i => b[i].must), rest = order.filter(i => !b[i].must);
-  const n = Math.max(Math.min(quizCount_(), b.length), must.length);
-  return must.concat(rest).slice(0, n).map(i => b[i]);
+  // 이미 푼 문제는 그 사람 세트에 그대로 남겨요 (주 중간에 필수 문제를 넣어도 다 푼 사람은 안 바뀌어요)
+  const done = {};
+  if (key) rows_(answerTab_(), 3).forEach(r => { if (Number(r[0]) >= mon && r[1] === key) done[Number(r[2])] = 1; });
+  const had = order.filter(i => done[b[i].row]);
+  const must = order.filter(i => b[i].must && !done[b[i].row]), rest = order.filter(i => !b[i].must && !done[b[i].row]);
+  const n = Math.min(quizCount_(), b.length);
+  if (had.length >= n) return had.map(i => b[i]);
+  return had.concat(must).concat(rest).slice(0, Math.max(n, had.length + must.length)).map(i => b[i]);
 }
 function answerTab_() { return tab_('answers', ['날짜', '이름', '문제 행', '고른 답', '정답 여부', '시각']); }
 function quizState_(name) {
