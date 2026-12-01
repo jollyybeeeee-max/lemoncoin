@@ -86,12 +86,14 @@ function weekOf_(v) {
   return m ? Number(m[1]) * 10000 + Number(m[2]) * 100 + Number(m[3]) : 0;
 }
 function bank_() {
-  const s = tab_('quiz', ['문제', '보기1', '보기2', '보기3', '보기4', '정답(1~4)', '해설', '주차(월요일 날짜)']);
+  const s = tab_('quiz', ['문제', '보기1', '보기2', '보기3', '보기4', '정답(1~4)', '해설', '주차(월요일 날짜)', '필수(O)']);
   if (s.getLastColumn() < 8 || !s.getRange(1, 8).getValue()) s.getRange(1, 8).setValue('주차(월요일 날짜)');
-  return rows_(s, 8).map((r, i) => ({
+  if (s.getLastColumn() < 9 || !s.getRange(1, 9).getValue()) s.getRange(1, 9).setValue('필수(O)');
+  return rows_(s, 9).map((r, i) => ({
     row: i + 2, q: String(r[0]).trim(),
     opts: [r[1], r[2], r[3], r[4]].map(String).map(x => x.trim()).filter(Boolean),
-    ans: Number(r[5]), ex: String(r[6] || '').trim(), wk: weekOf_(r[7])
+    ans: Number(r[5]), ex: String(r[6] || '').trim(), wk: weekOf_(r[7]),
+    must: /^(o|y|1|필수|true|✓|v)$/i.test(String(r[8] || '').trim())
   })).filter(x => x.q && x.opts.length >= 2 && x.ans >= 1 && x.ans <= x.opts.length);
 }
 function weekBank_() {
@@ -113,7 +115,10 @@ function todayQuiz_(name) {
     seed = (seed * 1103515245 + 12345) % 2147483648;
     const j = seed % (i + 1); const t = order[i]; order[i] = order[j]; order[j] = t;
   }
-  return order.slice(0, Math.min(quizCount_(), b.length)).map(i => b[i]);
+  // I열 '필수(O)'에 O가 있는 문제는 모든 사람에게 꼭 나오고, 나머지 칸을 랜덤 문제로 채워요
+  const must = order.filter(i => b[i].must), rest = order.filter(i => !b[i].must);
+  const n = Math.max(Math.min(quizCount_(), b.length), must.length);
+  return must.concat(rest).slice(0, n).map(i => b[i]);
 }
 function answerTab_() { return tab_('answers', ['날짜', '이름', '문제 행', '고른 답', '정답 여부', '시각']); }
 function quizState_(name) {
