@@ -119,11 +119,14 @@ function todayQuiz_(name) {
   // 이미 푼 문제는 그 사람 세트에 그대로 남겨요 (주 중간에 필수 문제를 넣어도 다 푼 사람은 안 바뀌어요)
   const done = {};
   if (key) rows_(answerTab_(), 3).forEach(r => { if (Number(r[0]) >= mon && r[1] === key) done[Number(r[2])] = 1; });
-  const had = order.filter(i => done[b[i].row]);
-  const must = order.filter(i => b[i].must && !done[b[i].row]), rest = order.filter(i => !b[i].must && !done[b[i].row]);
+  // 보여주는 순서는 항상 '필수 → 나머지' 고정 순서. 답을 해도 문제 순서가 바뀌지 않아요
+  const base = order.filter(i => b[i].must).concat(order.filter(i => !b[i].must));
+  const pos = {}; base.forEach((i, k) => { pos[i] = k; });
+  const had = base.filter(i => done[b[i].row]);
+  const must = base.filter(i => b[i].must && !done[b[i].row]), rest = base.filter(i => !b[i].must && !done[b[i].row]);
   const n = Math.min(quizCount_(), b.length);
-  if (had.length >= n) return had.map(i => b[i]);
-  return had.concat(must).concat(rest).slice(0, Math.max(n, had.length + must.length)).map(i => b[i]);
+  const pick = had.length >= n ? had : had.concat(must).concat(rest).slice(0, Math.max(n, had.length + must.length));
+  return pick.sort((x, y) => pos[x] - pos[y]).map(i => b[i]);
 }
 function answerTab_() { return tab_('answers', ['날짜', '이름', '문제 행', '고른 답', '정답 여부', '시각']); }
 function quizState_(name) {

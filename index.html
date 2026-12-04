@@ -360,7 +360,9 @@ function sheetBody(){const st=curState()||anyState();const qz=st&&st.quiz;
   else box.append(h('div',{class:'meta'},Q.busy?'채점 중…':'문제마다 한 번만 고를 수 있어요.'));
   return box}
 function answerQuiz(qi,k){if(Q.busy||!S.me)return;Q.busy=true;Q.pick=k;renderSheet();const who=S.me;
-  api({a:'answer',name:who,qi,choice:k}).then(j=>{Q.st[who]=j;Q.busy=false;Q.pick=null;Q.view=qi;render();renderSheet()})
+  const cur=curState(),txt=cur&&cur.quiz&&cur.quiz.qs[qi]?cur.quiz.qs[qi].q:null; // 방금 푼 문제를 순서가 아니라 문제 내용으로 다시 찾아요
+  api({a:'answer',name:who,qi,choice:k}).then(j=>{Q.st[who]=j;Q.busy=false;Q.pick=null;
+    const nq=j&&j.quiz&&j.quiz.qs||[];const at=txt?nq.findIndex(x=>x.q===txt):-1;Q.view=at>=0?at:qi;render();renderSheet()})
     .catch(e=>{Q.busy=false;Q.pick=null;toast('전송에 실패했어요. 다시 눌러 주세요'+(e&&e.message?` (${String(e.message).slice(0,60)})`:''));renderSheet();refreshState()})}
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&Q.open)closeQuiz()});
 
