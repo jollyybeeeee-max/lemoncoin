@@ -119,9 +119,9 @@ function todayQuiz_(name) {
   // 이미 푼 문제는 그 사람 세트에 그대로 남겨요 (주 중간에 필수 문제를 넣어도 다 푼 사람은 안 바뀌어요)
   const done = {};
   if (key) rows_(answerTab_(), 3).forEach(r => { if (Number(r[0]) >= mon && r[1] === key) done[Number(r[2])] = 1; });
-  // 보여주는 순서는 항상 '필수 → 나머지' 고정 순서. 답을 해도 문제 순서가 바뀌지 않아요
+  // 어떤 문제가 나올지는 사람마다 랜덤, 나오는 순서도 랜덤(필수 문제도 섞여서 나와요). 답을 해도 순서는 그대로예요
   const base = order.filter(i => b[i].must).concat(order.filter(i => !b[i].must));
-  const pos = {}; base.forEach((i, k) => { pos[i] = k; });
+  const pos = {}; order.forEach((i, k) => { pos[i] = k; });
   const had = base.filter(i => done[b[i].row]);
   const must = base.filter(i => b[i].must && !done[b[i].row]), rest = base.filter(i => !b[i].must && !done[b[i].row]);
   const n = Math.min(quizCount_(), b.length);
