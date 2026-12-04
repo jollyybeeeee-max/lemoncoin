@@ -176,6 +176,7 @@ header>.fame-btn{margin-left:auto;align-self:flex-start;flex:none;display:flex;f
 .qbar .qt{display:flex;flex-direction:column;gap:4px;min-width:0}
 .qbar .qpf{font-size:13px;font-weight:500;opacity:.75}
 .qbar .qpf.on{opacity:1;color:var(--lemon);animation:qpop 2.4s ease-in-out infinite}
+.qbar .qleft{font-size:12.5px;font-weight:500;opacity:.8}.qbar .qleft b{font-weight:800}
 .qbar .qpf b{font-size:15px;font-weight:800}
 @keyframes qpop{0%,100%{transform:scale(1)}8%{transform:scale(1.08)}16%{transform:scale(1)}}
 @media (prefers-reduced-motion:reduce){.qbar .qpf.on{animation:none}}
@@ -322,7 +323,9 @@ function quizBar(){const st=anyState();if(!QUIZ_ON||!API||!st||!st.quiz)return n
   if(qz&&dn>=n&&!Q.open)return null; // 다 풀면 다음 주 퀴즈가 열릴 때까지 숨김
   const pf=(st.quiz.stats&&st.quiz.stats.perfect)||0;
   return h('button',{class:'qbar',onclick:openQuiz},h('span',{class:'qt'},h('span',{},'🍋 이번 주 퀴즈 도착!'),
-    h('span',{class:'qpf'+(pf?' on':'')},pf?h('span',{},'🏅 벌써 ',h('b',{},pf+'명'),' 만점!'):'첫 만점의 주인공이 되어 보세요')),
+    h('span',{class:'qpf'+(pf?' on':'')},pf?h('span',{},'🏅 벌써 ',h('b',{},pf+'명'),' 만점!'):'첫 만점의 주인공이 되어 보세요'),
+    (()=>{const tot=(S.data&&S.data.members||[]).length,fin=(st.quiz.stats&&st.quiz.stats.n)||0,left=Math.max(0,tot-fin);
+      return tot?h('span',{class:'qleft'},left?h('span',{},'아직 안 푼 사람 ',h('b',{},left+'명'),` · ${fin}/${tot}명 참여`):'🎉 모두 참여 완료!'):null})()),
     h('span',{class:'go'},dn?`이어서 풀기 (${dn}/${n}) →`:`${n}문제 풀기 →`))}
 function openQuiz(){Q.open=true;Q.pick=null;Q.view=null;renderSheet()}
 function closeQuiz(){Q.open=false;renderSheet();render()}
