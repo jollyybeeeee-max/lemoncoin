@@ -64,6 +64,8 @@ h1{font-family:var(--display);font-weight:400;font-size:30px;line-height:1;margi
 .act-name{font-size:18px;font-weight:800;display:flex;align-items:center;gap:6px}
 .act-me{font-size:11px;font-weight:700;background:var(--lemon);color:var(--on-lemon);border-radius:999px;padding:2px 8px}
 .act-ppl{display:flex;flex-direction:column;gap:5px}
+.act-top{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px;align-items:stretch}
+.act-top .act-p{margin:0;align-self:stretch;min-height:56px;display:flex;flex-direction:column;align-items:center;justify-content:center;height:100%;text-align:center;padding:5px 2px;line-height:1.2;border-radius:14px;white-space:nowrap}
 .act-mem{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}
 .act-mem .act-p{text-align:center;padding:4px 2px;font-size:13.5px;white-space:nowrap}
 .act-p{font:inherit;color:inherit;cursor:pointer;font-size:14px;min-height:34px;padding:4px 12px;text-align:left;width:100%;box-sizing:border-box;border-radius:999px;background:var(--surface);border:1px solid var(--line)}
@@ -470,12 +472,12 @@ function actView(){const t=new Date();const td=t.getFullYear()+'-'+String(t.getM
   // 팀 카드에서 이름을 누르면 그 사람의 '내 코인'으로 바로 이동
   const pick=n=>{S.me=n;try{localStorage.setItem('lemoncoin.me',n)}catch(e){}render();if(!Q.st[n])refreshState();
     requestAnimationFrame(()=>{const c=document.getElementById('mecard');if(c)c.scrollIntoView({behavior:'smooth',block:'start'})})};
-  const P=(n,cls,role)=>h('button',{type:'button',class:'act-p'+cls+(n===me?' me':''),'aria-pressed':String(n===me),onclick:()=>pick(n)},role?h('b',{},role):null,role?' ':null,n);
+  const P=(n,cls,role)=>h('button',{type:'button',class:'act-p'+cls+(n===me?' me':''),'aria-pressed':String(n===me),onclick:()=>pick(n)},role?h('b',{},role):null,n);
   const team=tm=>{const mine=me&&[tm.lead,tm.sub,...tm.members].includes(me);
     return h('div',{class:'act-team'+(mine?' mine':'')},
       h('div',{class:'act-name'},tm.name,mine?h('span',{class:'act-me'},'내 팀'):null),
       h('div',{class:'act-ppl'},
-        P(tm.lead,' lead','팀장'),P(tm.sub,' sub','부팀장'),
+        h('div',{class:'act-top'},P(tm.lead,' lead','팀장'),P(tm.sub,' sub','부팀장')),
         h('div',{class:'act-mem'},tm.members.map(n=>P(n,'',null)))))};
   return h('section',{class:'card act'},
     h('div',{class:'card-h'},h('h2',{},'🔥 액티베이션 팀 대결'),h('span',{class:'act-when'},when)),
