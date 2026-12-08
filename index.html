@@ -57,6 +57,23 @@ h1{font-family:var(--display);font-weight:400;font-size:30px;line-height:1;margi
 /* cards */
 .card{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:16px;display:flex;flex-direction:column;gap:12px}
 .card-h{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.act-when{margin-left:auto;font-size:13px;font-weight:700;background:var(--lemon);color:var(--on-lemon);border-radius:999px;padding:4px 10px}
+.act-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+@media (max-width:420px){.act-grid{grid-template-columns:1fr}}
+.act-team{border:1px solid var(--line);border-radius:14px;padding:12px;display:flex;flex-direction:column;gap:8px;background:var(--bg)}
+.act-team.mine{border-color:var(--lemon);box-shadow:0 0 0 2px var(--lemon) inset}
+.act-name{font-size:18px;font-weight:800;display:flex;align-items:center;gap:6px}
+.act-me{font-size:11px;font-weight:700;background:var(--lemon);color:var(--on-lemon);border-radius:999px;padding:2px 8px}
+.act-ppl{display:flex;flex-wrap:wrap;gap:5px}
+.act-p{font-size:13px;padding:3px 9px;border-radius:999px;background:var(--surface);border:1px solid var(--line)}
+.act-p b{font-size:11px;color:var(--muted);font-weight:700}
+.act-p.lead{background:var(--lemon);border-color:var(--lemon);color:var(--on-lemon);font-weight:700}
+.act-p.lead b{color:var(--on-lemon)}
+.act-p.sub{background:var(--lemon-soft);border-color:var(--lemon-soft);font-weight:600}
+.act-p.me{border-color:var(--ink);font-weight:700}
+.act-rule{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:13px;color:var(--muted)}
+.act-rule b{color:var(--good);font-family:var(--mono,monospace)}
+
 .card-h h2{font-family:var(--display);font-weight:400;font-size:22px;margin:0;line-height:1.1}
 .card-h .meta{margin-left:auto}
 .meta{font-size:12px;color:var(--muted)}
@@ -439,10 +456,31 @@ function stamp(){const d=S.data;const live=document.getElementById('live'),up=do
   live.classList.toggle('off',S.err||!d);
   up.textContent=!d?(S.err?'연결하지 못했어요':'불러오는 중…'):(d.u?ago(d.u)+' 업데이트':'업데이트 시간 없음')+(S.err?' · 새 정보 확인 실패':'')}
 
+// 액티베이션 팀 (12/14~12/27) — 기간이 끝나면 자동으로 숨겨져요
+const ACT={start:'2026-12-14',end:'2026-12-27',teams:[
+  {name:'진희팀',lead:'진희',sub:'형진',members:['세희','예설','효연','관재','현지','은주','유민','서영','진미']},
+  {name:'기연팀',lead:'기연',sub:'동기',members:['창환','지은','수진','경민','정우','지원','예린','지우','예서']}]};
+function actView(){const t=new Date();const td=t.getFullYear()+'-'+String(t.getMonth()+1).padStart(2,'0')+'-'+String(t.getDate()).padStart(2,'0');
+  if(td>ACT.end)return null;
+  const day=s=>{const [y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d)};
+  const diff=Math.round((day(ACT.start)-day(td))/86400000);
+  const when=diff>0?`12/14 시작 · D-${diff}`:`진행 중 · ${1-diff}일째 / 14일`;
+  const me=S.me;
+  const team=tm=>{const mine=me&&[tm.lead,tm.sub,...tm.members].includes(me);
+    return h('div',{class:'act-team'+(mine?' mine':'')},
+      h('div',{class:'act-name'},tm.name,mine?h('span',{class:'act-me'},'내 팀'):null),
+      h('div',{class:'act-ppl'},
+        h('span',{class:'act-p lead'},h('b',{},'팀장'),' ',tm.lead),
+        h('span',{class:'act-p sub'},h('b',{},'부팀장'),' ',tm.sub),
+        tm.members.map(n=>h('span',{class:'act-p'+(n===me?' me':'')},n))))};
+  return h('section',{class:'card act'},
+    h('div',{class:'card-h'},h('h2',{},'🔥 액티베이션 팀 대결'),h('span',{class:'act-when'},when)),
+    h('div',{class:'act-grid'},ACT.teams.map(team)),
+    h('div',{class:'act-rule'},h('span',{},'우승팀 전원 ',h('b',{},'+10')),h('span',{},'매일 MVP 2명 ',h('b',{},'+2')),h('span',{},'체크포인트 2번 ',h('b',{},'+1'))))}
 function render(){stamp();const app=document.getElementById('app');const d=S.data;
   if(!d){if(S.err)app.replaceChildren(h('div',{class:'note warn'},'레몬코인 현황을 불러오지 못했어요. 잠시 후 새로고침해 주세요.'));return}
   if(S.fame){app.replaceChildren(fameView(d)||h('div',{class:'note'},'아직 기록된 주가 없어요.'));return}
-  app.replaceChildren(...[tickerView(d),quizBar(),meView(d),rankView(d),menuView(d),earnView(d)].filter(Boolean))}
+  app.replaceChildren(...[tickerView(d),quizBar(),actView(),meView(d),rankView(d),menuView(d),earnView(d)].filter(Boolean))}
 function setFame(on){S.fame=on;document.getElementById('fameBtn').setAttribute('aria-pressed',on);render();window.scrollTo(0,0)}
 document.getElementById('fameBtn').addEventListener('click',()=>setFame(!S.fame));
 
