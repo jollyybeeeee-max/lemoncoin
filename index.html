@@ -64,6 +64,8 @@ h1{font-family:var(--display);font-weight:400;font-size:30px;line-height:1;margi
 .act-name{font-size:18px;font-weight:800;display:flex;align-items:center;gap:6px}
 .act-me{font-size:11px;font-weight:700;background:var(--lemon);color:var(--on-lemon);border-radius:999px;padding:2px 8px}
 .act-ppl{display:flex;flex-direction:column;gap:5px}
+.act-mem{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px}
+.act-mem .act-p{text-align:center;padding:4px 6px}
 .act-p{font:inherit;color:inherit;cursor:pointer;font-size:14px;min-height:34px;padding:4px 12px;text-align:left;width:100%;box-sizing:border-box;border-radius:999px;background:var(--surface);border:1px solid var(--line)}
 .act-p b{font-size:11px;color:var(--muted);font-weight:700}
 .act-p.lead{background:var(--lemon);border-color:var(--lemon);color:var(--on-lemon);font-weight:700}
@@ -474,7 +476,7 @@ function actView(){const t=new Date();const td=t.getFullYear()+'-'+String(t.getM
       h('div',{class:'act-name'},tm.name,mine?h('span',{class:'act-me'},'내 팀'):null),
       h('div',{class:'act-ppl'},
         P(tm.lead,' lead','팀장'),P(tm.sub,' sub','부팀장'),
-        tm.members.map(n=>P(n,'',null))))};
+        h('div',{class:'act-mem'},tm.members.map(n=>P(n,'',null)))))};
   return h('section',{class:'card act'},
     h('div',{class:'card-h'},h('h2',{},'🔥 액티베이션 팀 대결'),h('span',{class:'act-when'},when)),
     h('div',{class:'act-grid'},ACT.teams.map(team)),
