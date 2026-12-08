@@ -65,7 +65,7 @@ h1{font-family:var(--display);font-weight:400;font-size:30px;line-height:1;margi
 .act-name{font-size:18px;font-weight:800;display:flex;align-items:center;gap:6px}
 .act-me{font-size:11px;font-weight:700;background:var(--lemon);color:var(--on-lemon);border-radius:999px;padding:2px 8px}
 .act-ppl{display:flex;flex-wrap:wrap;gap:5px}
-.act-p{font-size:13px;padding:3px 9px;border-radius:999px;background:var(--surface);border:1px solid var(--line)}
+.act-p{font:inherit;color:inherit;cursor:pointer;font-size:13px;min-height:32px;padding:3px 10px;border-radius:999px;background:var(--surface);border:1px solid var(--line)}
 .act-p b{font-size:11px;color:var(--muted);font-weight:700}
 .act-p.lead{background:var(--lemon);border-color:var(--lemon);color:var(--on-lemon);font-weight:700}
 .act-p.lead b{color:var(--on-lemon)}
@@ -385,7 +385,7 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&Q.open)closeQuiz()}
 
 function meView(d){
   const names=[...d.members].map(m=>m.n).sort((a,b)=>a.localeCompare(b,'ko'));
-  const card=h('section',{class:'card'},h('div',{class:'card-h'},h('h2',{},'내 코인'),h('span',{class:'meta'},S.me?'다른 이름을 누르면 바뀌어요':'내 이름을 눌러 주세요')));
+  const card=h('section',{class:'card',id:'mecard'},h('div',{class:'card-h'},h('h2',{},'내 코인'),h('span',{class:'meta'},S.me?'다른 이름을 누르면 바뀌어요':'내 이름을 눌러 주세요')));
   card.append(h('div',{class:'picker',role:'group','aria-label':'이름 선택'},names.map(n=>h('button',{class:'chip','aria-pressed':String(S.me===n),onclick:()=>{S.me=S.me===n?null:n;try{S.me?localStorage.setItem('lemoncoin.me',n):localStorage.removeItem('lemoncoin.me')}catch(e){}render();if(S.me&&!Q.st[S.me])refreshState()}},n))));
   const m=d.members.find(x=>x.n===S.me);if(!m)return card;
   const rk=rankOf(d.members,'e').find(x=>x.n===m.n).rk;
@@ -466,16 +466,20 @@ function actView(){const t=new Date();const td=t.getFullYear()+'-'+String(t.getM
   const diff=Math.round((day(ACT.start)-day(td))/86400000);
   const when=diff>0?`12/14 시작 · D-${diff}`:`진행 중 · ${1-diff}일째 / 14일`;
   const me=S.me;
+  // 팀 카드에서 이름을 누르면 그 사람의 '내 코인'으로 바로 이동
+  const pick=n=>{S.me=n;try{localStorage.setItem('lemoncoin.me',n)}catch(e){}render();if(!Q.st[n])refreshState();
+    requestAnimationFrame(()=>{const c=document.getElementById('mecard');if(c)c.scrollIntoView({behavior:'smooth',block:'start'})})};
+  const P=(n,cls,role)=>h('button',{type:'button',class:'act-p'+cls+(n===me?' me':''),'aria-pressed':String(n===me),onclick:()=>pick(n)},role?h('b',{},role):null,role?' ':null,n);
   const team=tm=>{const mine=me&&[tm.lead,tm.sub,...tm.members].includes(me);
     return h('div',{class:'act-team'+(mine?' mine':'')},
       h('div',{class:'act-name'},tm.name,mine?h('span',{class:'act-me'},'내 팀'):null),
       h('div',{class:'act-ppl'},
-        h('span',{class:'act-p lead'},h('b',{},'팀장'),' ',tm.lead),
-        h('span',{class:'act-p sub'},h('b',{},'부팀장'),' ',tm.sub),
-        tm.members.map(n=>h('span',{class:'act-p'+(n===me?' me':'')},n))))};
+        P(tm.lead,' lead','팀장'),P(tm.sub,' sub','부팀장'),
+        tm.members.map(n=>P(n,'',null))))};
   return h('section',{class:'card act'},
     h('div',{class:'card-h'},h('h2',{},'🔥 액티베이션 팀 대결'),h('span',{class:'act-when'},when)),
     h('div',{class:'act-grid'},ACT.teams.map(team)),
+    h('div',{class:'meta'},'이름을 누르면 아래 내 코인에서 바로 확인할 수 있어요'),
     h('div',{class:'act-rule'},h('span',{},'우승팀 전원 ',h('b',{},'+10')),h('span',{},'매일 MVP 2명 ',h('b',{},'+2')),h('span',{},'체크포인트 2번 ',h('b',{},'+1'))))}
 function render(){stamp();const app=document.getElementById('app');const d=S.data;
   if(!d){if(S.err)app.replaceChildren(h('div',{class:'note warn'},'레몬코인 현황을 불러오지 못했어요. 잠시 후 새로고침해 주세요.'));return}
