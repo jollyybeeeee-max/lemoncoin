@@ -57,6 +57,15 @@ h1{font-family:var(--display);font-weight:400;font-size:30px;line-height:1;margi
 /* cards */
 .card{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:16px;display:flex;flex-direction:column;gap:12px}
 .card-h{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.act-score{display:flex;flex-direction:column;gap:8px;background:var(--bg);border:1px solid var(--line);border-radius:14px;padding:12px}
+.act-row{display:grid;grid-template-columns:52px 1fr auto auto;align-items:center;gap:8px}
+.act-tn{font-weight:700;font-size:14px}
+.act-track{height:14px;border-radius:999px;background:var(--line);overflow:hidden}
+.act-track i{display:block;height:100%;background:var(--lemon-soft);border-radius:999px}
+.act-row.lead .act-track i{background:var(--lemon)}
+.act-pt{font-family:var(--mono,monospace);font-weight:700;font-size:18px}.act-pt small{font-size:11px;color:var(--muted);margin-left:1px}
+.act-dl{font-size:12px;color:var(--good);font-weight:600;min-width:44px;text-align:right}
+.act-cps{display:flex;flex-wrap:wrap;gap:6px}.act-cps span{font-size:12px;font-weight:700;background:var(--lemon-soft);border-radius:999px;padding:3px 10px}
 .act-when{margin-left:auto;font-size:13px;font-weight:700;background:var(--lemon);color:var(--on-lemon);border-radius:999px;padding:4px 10px}
 .act-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
 .act-team{border:1px solid var(--line);border-radius:14px;padding:12px 10px;min-width:0;display:flex;flex-direction:column;gap:8px;background:var(--bg)}
@@ -297,6 +306,12 @@ function load(){const cb='__lc'+(++reqN);const sc=document.createElement('script
   sc.src=`https://docs.google.com/spreadsheets/d/${SHEET_ID}/gviz/tq?tqx=out:json;responseHandler:${cb}&sheet=public&range=A1&headers=0&t=${Date.now()}`;
   sc.onerror=fail;setTimeout(fail,15000);document.head.append(sc)}
 
+// 액티베이션 점수: 시트 'act' 탭 (날짜, 진희팀, 기연팀, 메모, 체크포인트)
+function loadAct(){const cb='__la'+(++reqN);const sc=document.createElement('script');
+  window[cb]=resp=>{delete window[cb];sc.remove();try{const rows=(resp.table.rows||[]).map(r=>(r.c||[]).map(c=>c?(c.v??c.f??''):''))
+      .filter(r=>/\d{4}/.test(String(r[0])));S.act=rows.map(r=>({d:String(r[0]),a:Number(r[1])||0,b:Number(r[2])||0,memo:String(r[3]||''),cp:String(r[4]||'')}));render()}catch(e){}};
+  sc.src=`https://docs.google.com/spreadsheets/d/${SHEET_ID}/gviz/tq?tqx=out:json;responseHandler:${cb}&sheet=act&range=A2:E60&headers=0&t=${Date.now()}`;
+  sc.onerror=()=>{delete window[cb];sc.remove()};document.head.append(sc)}
 function rankOf(list,key){const s=[...list].sort((a,b)=>b[key]-a[key]||a.n.localeCompare(b.n,'ko'));let prev=null,rk=0;return s.map((m,i)=>{if(m[key]!==prev){rk=i+1;prev=m[key]}return {...m,rk}})}
 
 function tickerView(d){
@@ -480,8 +495,18 @@ function actView(){const t=new Date();const td=t.getFullYear()+'-'+String(t.getM
       h('div',{class:'act-ppl'},
         h('div',{class:'act-top'},P(tm.lead,' lead','팀장'),P(tm.sub,' sub','부팀장')),
         h('div',{class:'act-mem'},tm.members.map(n=>P(n,'',null)))))};
+  const A=S.act||[];const tot=[A.reduce((x,r)=>x+r.a,0),A.reduce((x,r)=>x+r.b,0)];const last=A[A.length-1];
+  const mx=Math.max(1,...tot);const cps=A.filter(r=>r.cp).map(r=>r.cp);
+  const board=A.length?h('div',{class:'act-score'},ACT.teams.map((tm,i)=>h('div',{class:'act-row'+(tot[i]>tot[1-i]?' lead':'')},
+      h('span',{class:'act-tn'},tm.name),
+      h('div',{class:'act-track'},h('i',{style:`width:${Math.max(4,tot[i]/mx*100)}%`})),
+      h('span',{class:'act-pt'},String(tot[i]),h('small',{},'점')),
+      last?h('span',{class:'act-dl'},(i?last.b:last.a)?`${last.d.slice(5).replace('-','/')} +${i?last.b:last.a}`:''):null)),
+    h('div',{class:'meta'},`${last.d.slice(5).replace('-','/')}까지 누적 · 매장 레이스판에서 말이 함께 움직여요`),
+    cps.length?h('div',{class:'act-cps'},cps.map(c=>h('span',{},'🏁 ',c))):null):null;
   return h('section',{class:'card act'},
-    h('div',{class:'card-h'},h('h2',{},'🔥 액티베이션 팀 대결'),h('span',{class:'act-when'},when)),
+    h('div',{class:'card-h'},h('h2',{},'🔥 SALE RACE'),h('span',{class:'act-when'},when)),
+    board,
     h('div',{class:'act-grid'},ACT.teams.map(team)),
     h('div',{class:'meta'},'이름을 누르면 아래 내 코인에서 바로 확인할 수 있어요'),
     h('div',{class:'act-rule'},h('span',{},'우승팀 전원 ',h('b',{},'+10')),h('span',{},'매일 MVP 2명 ',h('b',{},'+2')),h('span',{},'체크포인트 2번 ',h('b',{},'+1'))))}
@@ -492,8 +517,8 @@ function render(){stamp();const app=document.getElementById('app');const d=S.dat
 function setFame(on){S.fame=on;document.getElementById('fameBtn').setAttribute('aria-pressed',on);render();window.scrollTo(0,0)}
 document.getElementById('fameBtn').addEventListener('click',()=>setFame(!S.fame));
 
-load();refreshState();
-setInterval(()=>{if(!document.hidden)load()},60000);
+load();refreshState();loadAct();
+setInterval(()=>{if(!document.hidden){load();loadAct()}},60000);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden){load();refreshState()}});
 setInterval(stamp,30000);
 </script>
