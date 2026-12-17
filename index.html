@@ -370,8 +370,8 @@ function sqBar(){const st=anyState();if(!API||!st||!st.sq)return null;const z=st
   const e=String(z.end),end=`${+e.slice(4,6)}/${+e.slice(6,8)}`;const done=mz&&mz.best!=null;
   return h('button',{class:'qbar sqbar',onclick:()=>openQuiz('s')},h('span',{class:'qt'},h('span',{},`💳 ${z.key} 퀴즈`),
     h('span',{class:'qpf'+(done?' on':'')},done?h('span',{},'✓ 응시 완료 · 최고 ',h('b',{},`${mz.best}/${z.n}`)):`${end}까지 · 안 풀면 −2코인`),
-    h('span',{class:'qleft'},`${z.n}문제 · ${(z.stats&&z.stats.n)||0}명 응시`)),
-    h('span',{class:'go'},done?'다시 보기 →':`${z.n}문제 풀기 →`))}
+    h('span',{class:'qleft'},`${(z.stats&&z.stats.n)||0}명 응시`)),
+    h('span',{class:'go'},done?'다시 보기 →':'퀴즈 풀기 →'))}
 function openQuiz(m){Q.mode=m==='s'?'s':'w';Q.open=true;Q.pick=null;Q.view=null;renderSheet()}
 function retrySq(){if(Q.busy||!S.me)return;Q.busy=true;renderSheet();const who=S.me;
   api({a:'sretry',name:who}).then(j=>{Q.st[who]=j;Q.busy=false;Q.view=null;render();renderSheet()})
@@ -385,7 +385,7 @@ function sheetBody(){const st=curState()||anyState();const qz=qzOf(st);const SQ=
   const box=h('div',{class:'sheet',role:'dialog','aria-modal':'true','aria-label':title},h('span',{class:'grab'}),head);
   if(!qz){box.append(h('div',{class:'note'},SQ?'지금은 열린 퀴즈가 없어요.':'이번 주 퀴즈는 아직 열리지 않았어요.'));return box}
   if(!S.me){const names=(S.data?S.data.members:[]).map(m=>m.n).sort((a,b)=>a.localeCompare(b,'ko'));
-    box.append(h('div',{class:'q'},'누구세요?'),h('div',{class:'meta'},SQ?`이름을 고르면 퀴즈가 시작돼요. ${qz.qs.length}문제 · 기록이 남아요.`:`이름을 고르면 퀴즈가 시작돼요. ${qz.qs.length}문제 모두 맞히면 골드 도장!`),
+    box.append(h('div',{class:'q'},'누구세요?'),h('div',{class:'meta'},SQ?'이름을 고르면 퀴즈가 시작돼요. 기록이 남아요.':`이름을 고르면 퀴즈가 시작돼요. ${qz.qs.length}문제 모두 맞히면 골드 도장!`),
       h('div',{class:'picker'},names.map(n=>h('button',{class:'chip',onclick:()=>{S.me=n;try{localStorage.setItem('lemoncoin.me',n)}catch(e){}render();refreshState();renderSheet()}},n))));return box}
   const mine=curState();if(!mine){box.append(h('div',{class:'note'},'불러오는 중…'));return box}
   const z=qzOf(mine);if(!z){box.append(h('div',{class:'note'},'지금은 열린 퀴즈가 없어요.'));return box}const n=z.qs.length,dn=qzDone(z);
