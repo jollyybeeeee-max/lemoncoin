@@ -37,10 +37,12 @@ function doGet(e) {
   const valid = name && members_().indexOf(name) >= 0;
   const lock = LockService.getScriptLock();
   try {
-    if ((a === 'stamp' || a === 'answer') && !valid) return out_({ ok: false, err: 'name' });
+    if ((a === 'stamp' || a === 'answer' || a === 'sanswer' || a === 'sretry') && !valid) return out_({ ok: false, err: 'name' });
     if (a === 'stamp') { lock.waitLock(10000); stamp_(name, false); }
     let res = null;
     if (a === 'answer') { lock.waitLock(10000); res = answer_(name, Number(p.qi || 0), Number(p.choice)); } // 'c'는 구글 예약어라 choice 사용
+    if (a === 'sanswer') { lock.waitLock(10000); res = sAnswer_(name, Number(p.qi || 0), Number(p.choice)); }
+    if (a === 'sretry') { lock.waitLock(10000); res = sRetry_(name); }
     return out_(Object.assign({ ok: true }, state_(valid ? name : null), res ? { result: res } : {}));
   } catch (err) {
     return out_({ ok: false, err: String(err) });
@@ -64,7 +66,8 @@ function state_(name) {
   const stamps = name ? rows_(stampTab_(), 3)
     .filter(r => r[1] === name && Number(r[0]) >= mon)
     .map(r => ({ d: Number(r[0]), g: !!r[2] })) : [];
-  return { today: ymd_(), monday: mon, stamps: stamps, quiz: quizState_(name) };
+  let sq = null; try { sq = sqState_(name); } catch (e) { sq = null; }
+  return { today: ymd_(), monday: mon, stamps: stamps, quiz: quizState_(name), sq: sq };
 }
 
 /* ---------- 이번 주 퀴즈 (매주 화요일 오픈 · 그 주 학습 내용 3문제) ---------- */
@@ -93,7 +96,8 @@ function bank_() {
     row: i + 2, q: String(r[0]).trim(),
     opts: [r[1], r[2], r[3], r[4]].map(String).map(x => x.trim()).filter(Boolean),
     ans: Number(r[5]), ex: String(r[6] || '').trim(), wk: weekOf_(r[7]),
-    must: /^(o|y|1|필수|true|✓|v)$/i.test(String(r[8] || '').trim())
+    must: /^(o|y|1|필수|true|✓|v)$/i.test(String(r[8] || '').trim()),
+    tag: (r[7] && typeof r[7].getTime === 'function') ? '' : String(r[7] || '').trim()
   })).filter(x => x.q && x.opts.length >= 2 && x.ans >= 1 && x.ans <= x.opts.length);
 }
 function weekBank_() {
@@ -163,4 +167,76 @@ function answer_(name, qi, c) {
   const allDone = mine.length >= qs.length, allOk = allDone && mine.every(r => r[4]);
   stamp_(name, allOk); // 퀴즈를 풀면 출석 도장, 모두 맞히면 골드 도장
   return { ok: ok };
+}
+
+/* ---------- 특별 퀴즈 (예: 알리페이) ----------
+ * settings 탭에 '특별 퀴즈 이름 / 특별 퀴즈 시작 / 특별 퀴즈 끝'을 적으면 그 기간에만 열려요.
+ * quiz 탭 H열(주차)에 특별 퀴즈 이름을 적은 문제가 모두 나와요. 순서는 사람·시도마다 섞여요.
+ * 다 풀고 나면 다시 풀 수 있어요(재도전). 기록은 sanswers 탭에 남아요. */
+function setting_(label) {
+  const s = SpreadsheetApp.getActive().getSheetByName('settings');
+  if (!s || s.getLastRow() < 1) return '';
+  const v = s.getRange(1, 1, s.getLastRow(), 2).getValues();
+  for (let i = 0; i < v.length; i++) if (String(v[i][0]).trim() === label) return v[i][1];
+  return '';
+}
+function sqConf_() {
+  const key = String(setting_('특별 퀴즈 이름') || '').trim();
+  if (!key) return null;
+  const st = weekOf_(setting_('특별 퀴즈 시작')), en = weekOf_(setting_('특별 퀴즈 끝')), t = ymd_();
+  if (!st || !en || t < st || t > en) return null;
+  const qs = bank_().filter(x => x.tag === key);
+  return qs.length ? { key: key, start: st, end: en, bank: qs } : null;
+}
+function sAnswerTab_() { return tab_('sanswers', ['날짜', '이름', '퀴즈', '시도', '문제 행', '고른 답', '정답 여부', '시각']); }
+function sRows_(key) { return rows_(sAnswerTab_(), 7).filter(r => String(r[2]) === key); }
+function sOrder_(n, name, key, att) {
+  let seed = 7;
+  const k = name + '|' + key + '|' + att;
+  for (let i = 0; i < k.length; i++) seed = (seed * 31 + k.charCodeAt(i)) % 2147483648;
+  const o = []; for (let i = 0; i < n; i++) o.push(i);
+  for (let i = n - 1; i > 0; i--) { seed = (seed * 1103515245 + 12345) % 2147483648; const j = seed % (i + 1); const t = o[i]; o[i] = o[j]; o[j] = t; }
+  return o;
+}
+function sMine_(rows, name) {
+  const mine = rows.filter(r => r[1] === name);
+  let att = 1; mine.forEach(r => { att = Math.max(att, Number(r[3]) || 1); });
+  const ans = {}; mine.forEach(r => { if (Number(r[3]) === att && String(r[4]) !== 'start') ans[Number(r[4])] = r; });
+  return { mine: mine, att: att, ans: ans };
+}
+function sScores_(rows, n) { // 이름별 완료한 시도의 최고 점수
+  const per = {};
+  rows.forEach(r => { if (String(r[4]) === 'start') return; const k = r[1] + '#' + r[3]; const o = per[k] || (per[k] = { name: r[1], n: 0, ok: 0 }); o.n++; if (Number(r[6]) > 0) o.ok++; });
+  const best = {};
+  Object.keys(per).forEach(k => { const o = per[k]; if (o.n >= n) best[o.name] = Math.max(best[o.name] == null ? -1 : best[o.name], o.ok); });
+  return best;
+}
+function sqState_(name) {
+  const cf = sqConf_(); if (!cf) return null;
+  const rows = sRows_(cf.key), n = cf.bank.length, best = sScores_(rows, n);
+  const names = Object.keys(best);
+  const out = { key: cf.key, end: cf.end, n: n, stats: { n: names.length, perfect: names.filter(k => best[k] >= n).length } };
+  if (!name) { out.qs = cf.bank.map(q => ({ q: q.q, opts: q.opts })); return out; }
+  const m = sMine_(rows, name), ord = sOrder_(n, name, cf.key, m.att);
+  out.attempt = m.att; out.best = best[name] == null ? null : best[name];
+  out.qs = ord.map(i => { const q = cf.bank[i], r = m.ans[q.row], o = { q: q.q, opts: q.opts };
+    if (r) o.done = { c: Number(r[5]), ok: Number(r[6]) > 0, ans: q.ans, ex: q.ex }; return o; });
+  return out;
+}
+function sAnswer_(name, qi, c) {
+  const cf = sqConf_(); if (!cf) return { err: 'closed' };
+  const rows = sRows_(cf.key), m = sMine_(rows, name), ord = sOrder_(cf.bank.length, name, cf.key, m.att);
+  const q = cf.bank[ord[qi]]; if (!q) return { err: 'noquiz' };
+  if (m.ans[q.row]) return { already: true };
+  if (!(c >= 1 && c <= q.opts.length)) return { err: 'choice' };
+  const ok = c === q.ans;
+  sAnswerTab_().appendRow([ymd_(), name, cf.key, m.att, q.row, c, ok ? 1 : 0, new Date()]);
+  return { ok: ok };
+}
+function sRetry_(name) {
+  const cf = sqConf_(); if (!cf) return { err: 'closed' };
+  const m = sMine_(sRows_(cf.key), name);
+  if (Object.keys(m.ans).length < cf.bank.length) return { err: 'unfinished' };
+  sAnswerTab_().appendRow([ymd_(), name, cf.key, m.att + 1, 'start', '', '', new Date()]);
+  return { retry: m.att + 1 };
 }
