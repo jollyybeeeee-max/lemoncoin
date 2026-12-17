@@ -176,10 +176,7 @@ function answer_(name, qi, c) {
 /* ---------- 특별 퀴즈 (예: 알리페이) ----------
  * settings 탭에 '특별 퀴즈 이름 / 특별 퀴즈 시작 / 특별 퀴즈 끝'을 적으면 그 기간에만 열려요.
  * quiz 탭 H열(주차)에 특별 퀴즈 이름을 적은 문제가 모두 나와요. 순서는 사람·시도마다 섞여요.
- * 다 풀고 나면 다시 풀 수 있어요(재도전). 기록은 sanswers 탭에 남아요.
- * 중간에 문제를 바꿀 때: 빼는 문제는 H열을 '이름(이전)', 새 문제는 '이름(신규)'로 적어요.
- *  - 빼는 문제를 이미 푼 사람은 원래 세트(이전 문제 포함) 그대로
- *  - 아직 안 푼 사람부터 새 문제가 나와요 */
+ * 다 풀고 나면 다시 풀 수 있어요(재도전). 기록은 sanswers 탭에 남아요. */
 function setting_(label) {
   const s = SpreadsheetApp.getActive().getSheetByName('settings');
   if (!s || s.getLastRow() < 1) return '';
@@ -192,15 +189,8 @@ function sqConf_() {
   if (!key) return null;
   const st = weekOf_(setting_('특별 퀴즈 시작')), en = weekOf_(setting_('특별 퀴즈 끝')), t = ymd_();
   if (!st || !en || t < st || t > en) return null;
-  const all = bank_(), qs = all.filter(x => x.tag === key);
-  const neu = all.filter(x => x.tag === key + '(신규)'), old = all.filter(x => x.tag === key + '(이전)');
-  return qs.length ? { key: key, start: st, end: en, bank: qs.concat(neu), common: qs, neu: neu, old: old } : null;
-}
-function sBank_(cf, rows, name) { // 이전 문제를 하나라도 푼 사람은 원래 세트, 아니면 새 세트
-  if (!name || !cf.old.length) return cf.bank;
-  const oldRows = cf.old.map(q => q.row);
-  const isOld = rows.some(r => r[1] === name && oldRows.indexOf(Number(r[4])) >= 0);
-  return isOld ? cf.common.concat(cf.old) : cf.bank;
+  const qs = bank_().filter(x => x.tag === key);
+  return qs.length ? { key: key, start: st, end: en, bank: qs } : null;
 }
 function sAnswerTab_() { return tab_('sanswers', ['날짜', '이름', '퀴즈', '시도', '문제 행', '고른 답', '정답 여부', '시각']); }
 function sRows_(key) { return rows_(sAnswerTab_(), 7).filter(r => String(r[2]) === key); }
@@ -234,17 +224,17 @@ function sqState_(name) {
   const names = Object.keys(best);
   const out = { key: cf.key, end: cf.end, n: n, stats: { n: names.length, perfect: names.filter(k => best[k] >= n).length } };
   if (!name) { out.qs = cf.bank.map(q => ({ q: q.q, opts: q.opts })); return out; }
-  const bk = sBank_(cf, rows, name), m = sMine_(rows, name), ord = sOrder_(bk.length, name, cf.key, m.att);
+  const m = sMine_(rows, name), ord = sOrder_(n, name, cf.key, m.att);
   out.attempt = m.att; out.best = best[name] == null ? null : best[name];
-  out.qs = ord.map(i => { const q = bk[i], r = m.ans[q.row], pm = sPerm_(q, name, cf.key, m.att);
+  out.qs = ord.map(i => { const q = cf.bank[i], r = m.ans[q.row], pm = sPerm_(q, name, cf.key, m.att);
     const o = { q: q.q, opts: pm.map(j => q.opts[j]) };
     if (r) o.done = { c: pm.indexOf(Number(r[5]) - 1) + 1, ok: Number(r[6]) > 0, ans: pm.indexOf(q.ans - 1) + 1, ex: q.ex }; return o; });
   return out;
 }
 function sAnswer_(name, qi, c) {
   const cf = sqConf_(); if (!cf) return { err: 'closed' };
-  const rows = sRows_(cf.key), bk = sBank_(cf, rows, name), m = sMine_(rows, name), ord = sOrder_(bk.length, name, cf.key, m.att);
-  const q = bk[ord[qi]]; if (!q) return { err: 'noquiz' };
+  const rows = sRows_(cf.key), m = sMine_(rows, name), ord = sOrder_(cf.bank.length, name, cf.key, m.att);
+  const q = cf.bank[ord[qi]]; if (!q) return { err: 'noquiz' };
   if (m.ans[q.row]) return { already: true };
   if (!(c >= 1 && c <= q.opts.length)) return { err: 'choice' };
   c = sPerm_(q, name, cf.key, m.att)[c - 1] + 1; // 화면 번호 → 시트 원래 번호로 기록
@@ -254,8 +244,8 @@ function sAnswer_(name, qi, c) {
 }
 function sRetry_(name) {
   const cf = sqConf_(); if (!cf) return { err: 'closed' };
-  const rows = sRows_(cf.key), m = sMine_(rows, name);
-  if (Object.keys(m.ans).length < sBank_(cf, rows, name).length) return { err: 'unfinished' };
+  const m = sMine_(sRows_(cf.key), name);
+  if (Object.keys(m.ans).length < cf.bank.length) return { err: 'unfinished' };
   sAnswerTab_().appendRow([ymd_(), name, cf.key, m.att + 1, 'start', '', '', new Date()]);
   return { retry: m.att + 1 };
 }
