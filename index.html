@@ -370,7 +370,7 @@ function sqBar(){const st=anyState();if(!API||!st||!st.sq)return null;const z=st
   const e=String(z.end),end=`${+e.slice(4,6)}/${+e.slice(6,8)}`;const done=mz&&mz.best!=null;
   return h('button',{class:'qbar sqbar',onclick:()=>openQuiz('s')},h('span',{class:'qt'},h('span',{},`💳 ${z.key} 퀴즈`),
     h('span',{class:'qpf'+(done?' on':'')},done?h('span',{},'✓ 응시 완료 · 최고 ',h('b',{},`${mz.best}/${z.n}`)):`${end}까지 · 안 풀면 −2코인`),
-    h('span',{class:'qleft'},`${z.n}문제 · 다시 풀기 가능 · ${(z.stats&&z.stats.n)||0}명 응시`)),
+    h('span',{class:'qleft'},`${z.n}문제 · ${(z.stats&&z.stats.n)||0}명 응시`)),
     h('span',{class:'go'},done?'다시 보기 →':`${z.n}문제 풀기 →`))}
 function openQuiz(m){Q.mode=m==='s'?'s':'w';Q.open=true;Q.pick=null;Q.view=null;renderSheet()}
 function retrySq(){if(Q.busy||!S.me)return;Q.busy=true;renderSheet();const who=S.me;
