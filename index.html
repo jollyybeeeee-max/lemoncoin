@@ -76,6 +76,9 @@ h1{font-family:var(--display);font-weight:400;font-size:30px;line-height:1;margi
 .act-top{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px;align-items:stretch}
 .act-top .act-p{margin:0;display:flex;align-items:center;justify-content:center;gap:3px;text-align:center;padding:4px 2px;min-height:34px;border-radius:999px;white-space:nowrap;font-size:13.5px}
 .act-top .act-p b{font-size:10px}
+.act-p{position:relative}.act-q{position:absolute;top:-7px;right:-3px;font-style:normal;font-size:10px;line-height:1;letter-spacing:-2px;background:#fff;border-radius:8px;padding:1px 2px;box-shadow:0 0 0 1px rgba(0,0,0,.06)}
+.act-p.todo{opacity:.5}
+.act-qc{display:flex;gap:8px;font-size:12px;font-weight:600;margin:-2px 0 6px;opacity:.85}
 .act-mem{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}
 .act-mem .act-p{text-align:center;padding:4px 2px;font-size:13.5px;white-space:nowrap}
 .act-p{font:inherit;color:inherit;cursor:pointer;font-size:14px;min-height:34px;padding:4px 12px;text-align:left;width:100%;box-sizing:border-box;border-radius:999px;background:var(--surface);border:1px solid var(--line)}
@@ -314,6 +317,15 @@ function loadAct(){const cb='__la'+(++reqN);const sc=document.createElement('scr
       .filter(r=>/\d{4}/.test(String(r[0])));S.act=rows.map(r=>({d:String(r[0]),a:Number(r[1])||0,b:Number(r[2])||0,memo:String(r[3]||''),cp:String(r[4]||'')}));render()}catch(e){}};
   sc.src=`https://docs.google.com/spreadsheets/d/${SHEET_ID}/gviz/tq?tqx=out:json;responseHandler:${cb}&sheet=act&range=A2:E60&headers=0&t=${Date.now()}`;
   sc.onerror=()=>{delete window[cb];sc.remove()};document.head.append(sc)}
+// 퀴즈 완료 표시: 시트 answers(레몬 퀴즈)·sanswers(특별 퀴즈) 탭
+function gv(sheet,range,fn){const cb='__lq'+(++reqN);const sc=document.createElement('script');
+  window[cb]=resp=>{delete window[cb];sc.remove();try{fn((resp.table.rows||[]).map(r=>(r.c||[]).map(c=>c?(c.v??c.f??''):'')))}catch(e){}};
+  sc.src=`https://docs.google.com/spreadsheets/d/${SHEET_ID}/gviz/tq?tqx=out:json;responseHandler:${cb}&sheet=${sheet}&range=${range}&headers=0&t=${Date.now()}`;
+  sc.onerror=()=>{delete window[cb];sc.remove()};document.head.append(sc)}
+function loadDone(){const t=new Date();const dw=(t.getDay()+6)%7;const m=new Date(t.getFullYear(),t.getMonth(),t.getDate()-dw);
+  const mon=m.getFullYear()*10000+(m.getMonth()+1)*100+m.getDate();
+  gv('answers','A2:C5000',rows=>{const w={};for(const r of rows){if(Number(r[0])<mon)continue;const n=String(r[1]).trim();(w[n]=w[n]||new Set()).add(String(r[2]))}S.qdone={...(S.qdone||{}),w};render()});
+  gv('sanswers','A2:G5000',rows=>{const a={};for(const r of rows){if(String(r[4])==='start')continue;const n=String(r[1]).trim(),k=String(r[2])+'#'+String(r[3]);((a[n]=a[n]||{})[k]=a[n][k]||new Set()).add(String(r[4]))}S.qdone={...(S.qdone||{}),s:a};render()})}
 function rankOf(list,key){const s=[...list].sort((a,b)=>b[key]-a[key]||a.n.localeCompare(b.n,'ko'));let prev=null,rk=0;return s.map((m,i)=>{if(m[key]!==prev){rk=i+1;prev=m[key]}return {...m,rk}})}
 
 function tickerView(d){
@@ -501,10 +513,16 @@ function actView(){const t=new Date();const td=t.getFullYear()+'-'+String(t.getM
   // 팀 카드에서 이름을 누르면 그 사람의 '내 코인'으로 바로 이동
   const pick=n=>{S.me=n;try{localStorage.setItem('lemoncoin.me',n)}catch(e){}render();if(!Q.st[n])refreshState();
     requestAnimationFrame(()=>{const c=document.getElementById('mecard');if(c)c.scrollIntoView({behavior:'smooth',block:'start'})})};
-  const P=(n,cls,role)=>h('button',{type:'button',class:'act-p'+cls+(n===me?' me':''),'aria-pressed':String(n===me),onclick:()=>pick(n)},role?h('b',{},role):null,n);
+  const st0=anyState(),qd=S.qdone||{};const wq=st0&&st0.quiz?st0.quiz.qs.length:0,sqz=st0&&st0.sq;
+  const okW=n=>wq&&qd.w&&qd.w[n]&&qd.w[n].size>=wq,okS=n=>sqz&&qd.s&&qd.s[n]&&Object.keys(qd.s[n]).some(k=>k.startsWith(sqz.key+'#')&&qd.s[n][k].size>=sqz.n);
+  const shown=!!((wq&&qd.w)||(sqz&&qd.s));const all=n=>(!wq||okW(n))&&(!sqz||okS(n));
+  const P=(n,cls,role)=>h('button',{type:'button',class:'act-p'+cls+(n===me?' me':'')+(shown&&!all(n)?' todo':''),'aria-pressed':String(n===me),onclick:()=>pick(n)},role?h('b',{},role):null,n,
+    shown&&(okW(n)||okS(n))?h('i',{class:'act-q'},(okW(n)?'🍋':'')+(okS(n)?'💳':'')):null);
+  const cnt=(tm,f)=>[tm.lead,tm.sub,...tm.members].filter(f).length,sz=tm=>2+tm.members.length;
   const team=tm=>{const mine=me&&[tm.lead,tm.sub,...tm.members].includes(me);
     return h('div',{class:'act-team'+(mine?' mine':'')},
       h('div',{class:'act-name'},tm.name,mine?h('span',{class:'act-me'},'내 팀'):null),
+      shown?h('div',{class:'act-qc'},wq?h('span',{},`🍋 ${cnt(tm,okW)}/${sz(tm)}`):null,sqz?h('span',{},`💳 ${cnt(tm,okS)}/${sz(tm)}`):null):null,
       h('div',{class:'act-ppl'},
         h('div',{class:'act-top'},P(tm.lead,' lead','팀장'),P(tm.sub,' sub','부팀장')),
         h('div',{class:'act-mem'},tm.members.map(n=>P(n,'',null)))))};
@@ -521,7 +539,7 @@ function actView(){const t=new Date();const td=t.getFullYear()+'-'+String(t.getM
     h('div',{class:'card-h'},h('h2',{},'🔥 SALE RACE'),h('span',{class:'act-when'},when)),
     board,
     h('div',{class:'act-grid'},ACT.teams.map(team)),
-    h('div',{class:'meta'},'이름을 누르면 아래 내 코인에서 바로 확인할 수 있어요'),
+    h('div',{class:'meta'},shown?`${wq?'🍋 이번 주 레몬 퀴즈 ':''}${wq&&sqz?'· ':''}${sqz?`💳 ${sqz.key} 퀴즈 `:''}다 푼 사람에게 표시돼요 · 이름을 누르면 내 코인으로 이동`:'이름을 누르면 아래 내 코인에서 바로 확인할 수 있어요'),
     h('div',{class:'act-rule'},h('span',{},'우승팀 전원 ',h('b',{},'+10')),h('span',{},'매일 MVP 2명 ',h('b',{},'+2')),h('span',{},'체크포인트 2번 ',h('b',{},'+1'))))}
 function render(){stamp();const app=document.getElementById('app');const d=S.data;
   if(!d){if(S.err)app.replaceChildren(h('div',{class:'note warn'},'레몬코인 현황을 불러오지 못했어요. 잠시 후 새로고침해 주세요.'));return}
@@ -530,8 +548,8 @@ function render(){stamp();const app=document.getElementById('app');const d=S.dat
 function setFame(on){S.fame=on;document.getElementById('fameBtn').setAttribute('aria-pressed',on);render();window.scrollTo(0,0)}
 document.getElementById('fameBtn').addEventListener('click',()=>setFame(!S.fame));
 
-load();refreshState();loadAct();
-setInterval(()=>{if(!document.hidden){load();loadAct()}},60000);
+load();refreshState();loadAct();loadDone();
+setInterval(()=>{if(!document.hidden){load();loadAct();loadDone()}},60000);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden){load();refreshState()}});
 setInterval(stamp,30000);
 </script>
