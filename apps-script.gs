@@ -132,6 +132,8 @@ function todayQuiz_(name) {
   const pick = had.length >= n ? had : had.concat(must).concat(rest).slice(0, Math.max(n, had.length + must.length));
   return pick.sort((x, y) => pos[x] - pos[y]).map(i => b[i]);
 }
+// 보기 순서도 사람마다·문제마다 랜덤 (한 주 동안 같은 사람에겐 같은 순서) · p[화면 순서] = 원래 순서(0부터)
+function wPerm_(q, name, mon) { return sOrder_(q.opts.length, name, 'week' + mon, q.row); }
 function answerTab_() { return tab_('answers', ['날짜', '이름', '문제 행', '고른 답', '정답 여부', '시각']); }
 function quizState_(name) {
   const qs = todayQuiz_(name);
@@ -146,8 +148,9 @@ function quizState_(name) {
     id: mon + '-' + rowsSet.join('-'), stats: stats,
     qs: qs.map(q => {
       const mine = name ? today.filter(r => r[1] === name && Number(r[2]) === q.row)[0] : null;
-      const o = { q: q.q, opts: q.opts };
-      if (mine) o.done = { c: Number(mine[3]), ok: !!mine[4], ans: q.ans, ex: q.ex };
+      const pm = name ? wPerm_(q, name, mon) : q.opts.map((x, i) => i);
+      const o = { q: q.q, opts: pm.map(j => q.opts[j]) };
+      if (mine) o.done = { c: pm.indexOf(Number(mine[3]) - 1) + 1, ok: !!mine[4], ans: pm.indexOf(q.ans - 1) + 1, ex: q.ex };
       return o;
     })
   };
@@ -160,6 +163,7 @@ function answer_(name, qi, c) {
   const mineRows = rows_(s, 5).filter(r => Number(r[0]) >= mon && r[1] === name);
   if (mineRows.some(r => Number(r[2]) === q.row)) return { already: true };
   if (!(c >= 1 && c <= q.opts.length)) return { err: 'choice' };
+  c = wPerm_(q, name, mon)[c - 1] + 1; // 화면 번호 → 시트 원래 번호로 기록
   const ok = c === q.ans;
   s.appendRow([t, name, q.row, c, ok ? 1 : 0, new Date()]);
   const rowsSet = qs.map(x => x.row);
