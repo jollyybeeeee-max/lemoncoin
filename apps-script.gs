@@ -198,6 +198,9 @@ function sOrder_(n, name, key, att) {
   for (let i = n - 1; i > 0; i--) { seed = (seed * 1103515245 + 12345) % 2147483648; const j = seed % (i + 1); const t = o[i]; o[i] = o[j]; o[j] = t; }
   return o;
 }
+function sPerm_(q, name, key, att) { // 보기 순서: 사람·시도·문제마다 다르게 · p[화면 순서] = 원래 순서(0부터)
+  return sOrder_(q.opts.length, name, key, att + '|' + q.row);
+}
 function sMine_(rows, name) {
   const mine = rows.filter(r => r[1] === name);
   let att = 1; mine.forEach(r => { att = Math.max(att, Number(r[3]) || 1); });
@@ -219,8 +222,9 @@ function sqState_(name) {
   if (!name) { out.qs = cf.bank.map(q => ({ q: q.q, opts: q.opts })); return out; }
   const m = sMine_(rows, name), ord = sOrder_(n, name, cf.key, m.att);
   out.attempt = m.att; out.best = best[name] == null ? null : best[name];
-  out.qs = ord.map(i => { const q = cf.bank[i], r = m.ans[q.row], o = { q: q.q, opts: q.opts };
-    if (r) o.done = { c: Number(r[5]), ok: Number(r[6]) > 0, ans: q.ans, ex: q.ex }; return o; });
+  out.qs = ord.map(i => { const q = cf.bank[i], r = m.ans[q.row], pm = sPerm_(q, name, cf.key, m.att);
+    const o = { q: q.q, opts: pm.map(j => q.opts[j]) };
+    if (r) o.done = { c: pm.indexOf(Number(r[5]) - 1) + 1, ok: Number(r[6]) > 0, ans: pm.indexOf(q.ans - 1) + 1, ex: q.ex }; return o; });
   return out;
 }
 function sAnswer_(name, qi, c) {
@@ -229,6 +233,7 @@ function sAnswer_(name, qi, c) {
   const q = cf.bank[ord[qi]]; if (!q) return { err: 'noquiz' };
   if (m.ans[q.row]) return { already: true };
   if (!(c >= 1 && c <= q.opts.length)) return { err: 'choice' };
+  c = sPerm_(q, name, cf.key, m.att)[c - 1] + 1; // 화면 번호 → 시트 원래 번호로 기록
   const ok = c === q.ans;
   sAnswerTab_().appendRow([ymd_(), name, cf.key, m.att, q.row, c, ok ? 1 : 0, new Date()]);
   return { ok: ok };
