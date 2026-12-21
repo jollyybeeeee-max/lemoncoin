@@ -391,7 +391,7 @@ const SQ_RESULT={until:'2026-12-27',key:'알리페이',tot:22,took:21,perfect:12
 function sqResult(){const r=SQ_RESULT;if(!r)return null;const t=new Date();const td=t.getFullYear()+'-'+String(t.getMonth()+1).padStart(2,'0')+'-'+String(t.getDate()).padStart(2,'0');if(td>r.until)return null;
   return h('div',{class:'qbar sqbar sqres'},h('span',{class:'qt'},h('span',{},`💳 ${r.key} 퀴즈 결과`),
     h('span',{class:'qpf on'},h('span',{},`${r.tot}명 중 `,h('b',{},`${r.took}명`),' 응시 · 만점 ',h('b',{},`${r.perfect}명`))),
-    h('span',{class:'qleft'},`미응시 ${r.miss}명 −${r.pen}코인 적용 · 함께해 줘서 고마워요 🙌`)),
+    h('span',{class:'qleft'},`미응시 ${r.miss}명 −${r.pen}코인 적용`)),
     h('span',{class:'go'},`${Math.round(r.took/r.tot*100)}%`))}
 function openQuiz(m){Q.mode=m==='s'?'s':'w';Q.open=true;Q.pick=null;Q.view=null;renderSheet()}
 function retrySq(){if(Q.busy||!S.me)return;Q.busy=true;renderSheet();const who=S.me;
