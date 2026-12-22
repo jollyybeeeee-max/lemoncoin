@@ -389,7 +389,7 @@ function sqBar(){const st=anyState();if(!API||!st||!st.sq)return null;const z=st
 // 끝난 특별 퀴즈 결과 (이름 없이 숫자만) — until 날짜까지 보여요
 const SQ_RESULT={until:'2026-12-27',key:'알리페이',tot:22,took:21,perfect:12,miss:1,pen:2};
 function sqResult(){const r=SQ_RESULT;if(!r)return null;const t=new Date();const td=t.getFullYear()+'-'+String(t.getMonth()+1).padStart(2,'0')+'-'+String(t.getDate()).padStart(2,'0');if(td>r.until)return null;
-  return h('div',{class:'sqmini'},h('b',{},`💳 ${r.key} 퀴즈 결과`),` ${r.took}/${r.tot}명 응시(${Math.round(r.took/r.tot*100)}%) · 만점 ${r.perfect}명 · 미응시 ${r.miss}명 −${r.pen}코인`)}
+  return h('div',{class:'sqmini'},h('b',{},`💳 ${r.key} 퀴즈 결과`),` ${r.took}/${r.tot}명 응시(${Math.round(r.took/r.tot*100)}%) · 만점 ${r.perfect}명`)}
 function openQuiz(m){Q.mode=m==='s'?'s':'w';Q.open=true;Q.pick=null;Q.view=null;renderSheet()}
 function retrySq(){if(Q.busy||!S.me)return;Q.busy=true;renderSheet();const who=S.me;
   api({a:'sretry',name:who}).then(j=>{Q.st[who]=j;Q.busy=false;Q.view=null;render();renderSheet()})
