@@ -207,7 +207,7 @@ header>.fame-btn{margin-left:auto;align-self:flex-start;flex:none;display:flex;f
 .fc{display:inline-block;margin-top:6px;font-size:13px;font-weight:600;color:#C2410C;background:#FFEDD5;border-radius:999px;padding:3px 10px}
 .fc b{font-weight:800}.fc.out{color:var(--muted);background:var(--line)}
 .qretry{width:100%;padding:12px;border:0;border-radius:12px;background:#1E3A5F;color:#fff;font:inherit;font-weight:700;font-size:15px;margin:4px 0 10px;cursor:pointer}.qretry:disabled{opacity:.6}
-.sqbar{background:#1E3A5F;color:#fff}.sqres{cursor:default}.sqres .go{font-size:22px;font-weight:800}.sqbar .go{color:#9CD3FF}.sqbar .qpf.on{color:#9CD3FF}.sqbar .qpf.must{color:#FFD27A;font-weight:700;opacity:1}
+.sqbar{background:#1E3A5F;color:#fff}.sqmini{word-break:keep-all;background:#1E3A5F;color:#DCEBFF;border-radius:12px;padding:8px 12px;font-size:12.5px;line-height:1.45}.sqmini b{color:#fff;margin-right:2px}.sqbar .go{color:#9CD3FF}.sqbar .qpf.on{color:#9CD3FF}.sqbar .qpf.must{color:#FFD27A;font-weight:700;opacity:1}
 .qbar .qt{display:flex;flex-direction:column;gap:4px;min-width:0}
 .qbar .qpen{display:block;font-size:12px;font-weight:700;margin-top:2px;opacity:.9}
 .qbar .qpf{font-size:13px;font-weight:500;opacity:.75}
@@ -389,10 +389,7 @@ function sqBar(){const st=anyState();if(!API||!st||!st.sq)return null;const z=st
 // 끝난 특별 퀴즈 결과 (이름 없이 숫자만) — until 날짜까지 보여요
 const SQ_RESULT={until:'2026-12-27',key:'알리페이',tot:22,took:21,perfect:12,miss:1,pen:2};
 function sqResult(){const r=SQ_RESULT;if(!r)return null;const t=new Date();const td=t.getFullYear()+'-'+String(t.getMonth()+1).padStart(2,'0')+'-'+String(t.getDate()).padStart(2,'0');if(td>r.until)return null;
-  return h('div',{class:'qbar sqbar sqres'},h('span',{class:'qt'},h('span',{},`💳 ${r.key} 퀴즈 결과`),
-    h('span',{class:'qpf on'},h('span',{},`${r.tot}명 중 `,h('b',{},`${r.took}명`),' 응시 · 만점 ',h('b',{},`${r.perfect}명`))),
-    h('span',{class:'qleft'},`미응시 ${r.miss}명 −${r.pen}코인 적용`)),
-    h('span',{class:'go'},`${Math.round(r.took/r.tot*100)}%`))}
+  return h('div',{class:'sqmini'},h('b',{},`💳 ${r.key} 퀴즈 결과`),` ${r.took}/${r.tot}명 응시(${Math.round(r.took/r.tot*100)}%) · 만점 ${r.perfect}명 · 미응시 ${r.miss}명 −${r.pen}코인`)}
 function openQuiz(m){Q.mode=m==='s'?'s':'w';Q.open=true;Q.pick=null;Q.view=null;renderSheet()}
 function retrySq(){if(Q.busy||!S.me)return;Q.busy=true;renderSheet();const who=S.me;
   api({a:'sretry',name:who}).then(j=>{Q.st[who]=j;Q.busy=false;Q.view=null;render();renderSheet()})
