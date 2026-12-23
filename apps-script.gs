@@ -37,10 +37,11 @@ function doGet(e) {
   const valid = name && members_().indexOf(name) >= 0;
   const lock = LockService.getScriptLock();
   try {
-    if ((a === 'stamp' || a === 'answer' || a === 'sanswer' || a === 'sretry') && !valid) return out_({ ok: false, err: 'name' });
+    if ((a === 'stamp' || a === 'answer' || a === 'retry' || a === 'sanswer' || a === 'sretry') && !valid) return out_({ ok: false, err: 'name' });
     if (a === 'stamp') { lock.waitLock(10000); stamp_(name, false); }
     let res = null;
     if (a === 'answer') { lock.waitLock(10000); res = answer_(name, Number(p.qi || 0), Number(p.choice)); } // 'c'는 구글 예약어라 choice 사용
+    if (a === 'retry') { lock.waitLock(10000); res = retry_(name); }
     if (a === 'sanswer') { lock.waitLock(10000); res = sAnswer_(name, Number(p.qi || 0), Number(p.choice)); }
     if (a === 'sretry') { lock.waitLock(10000); res = sRetry_(name); }
     return out_(Object.assign({ ok: true }, state_(valid ? name : null), res ? { result: res } : {}));
@@ -133,44 +134,76 @@ function todayQuiz_(name) {
   return pick.sort((x, y) => pos[x] - pos[y]).map(i => b[i]);
 }
 // 보기 순서도 사람마다·문제마다 랜덤 (한 주 동안 같은 사람에겐 같은 순서) · p[화면 순서] = 원래 순서(0부터)
-function wPerm_(q, name, mon) { return sOrder_(q.opts.length, name, 'week' + mon, q.row); }
-function answerTab_() { return tab_('answers', ['날짜', '이름', '문제 행', '고른 답', '정답 여부', '시각']); }
+function wPerm_(q, name, mon, att) { return sOrder_(q.opts.length, name, 'week' + mon + (att > 1 ? '#' + att : ''), q.row); }
+function answerTab_() {
+  const s = tab_('answers', ['날짜', '이름', '문제 행', '고른 답', '정답 여부', '시각', '시도']);
+  if (s.getLastColumn() < 7 || !s.getRange(1, 7).getValue()) s.getRange(1, 7).setValue('시도');
+  return s;
+}
+/* 재도전: 정답이 (문제 수 − 2)개 이하면 다시 풀 수 있어요 (5문제면 3개 이하).
+ * 코인(골드 도장)은 첫 도전 만점만. 다시 풀 때는 문제·보기 순서가 새로 섞여요.
+ * answers G열 '시도'(비어 있으면 1), C열 'start'는 재도전 시작 표시 */
+const RETRY_GAP = 2;
+function wMine_(rows, name, mon) { // 이번 주 내 기록: 현재 시도 번호와 그 시도의 답
+  const mine = rows.filter(r => Number(r[0]) >= mon && r[1] === name);
+  let att = 1; mine.forEach(r => { att = Math.max(att, Number(r[6]) || 1); });
+  const ans = {}; mine.forEach(r => { if ((Number(r[6]) || 1) === att && String(r[2]) !== 'start') ans[Number(r[2])] = r; });
+  return { att: att, ans: ans };
+}
+function wOrd_(n, name, mon, att) { if (att <= 1) { const o = []; for (let i = 0; i < n; i++) o.push(i); return o; } return sOrder_(n, name, 'wk' + mon, att); }
 function quizState_(name) {
   const qs = todayQuiz_(name);
   if (!qs) return null;
   const mon = monday_(), rowsSet = qs.map(q => q.row), weekRows = weekBank_().map(q => q.row);
-  const today = rows_(answerTab_(), 5).filter(r => Number(r[0]) >= mon && weekRows.indexOf(Number(r[2])) >= 0);
+  const all = rows_(answerTab_(), 7);
+  const today = all.filter(r => Number(r[0]) >= mon && weekRows.indexOf(Number(r[2])) >= 0 && (Number(r[6]) || 1) === 1); // 통계는 첫 도전 기준
   const people = {};
-  today.forEach(r => { const p = people[r[1]] || (people[r[1]] = { n: 0, ok: 0 }); p.n++; if (r[4]) p.ok++; });
+  today.forEach(r => { const p = people[r[1]] || (people[r[1]] = { n: 0, ok: 0 }); p.n++; if (Number(r[4]) > 0) p.ok++; });
   const fin = Object.keys(people).filter(k => people[k].n >= qs.length);
   const stats = { n: fin.length, perfect: fin.filter(k => people[k].ok >= qs.length).length };
-  return {
-    id: mon + '-' + rowsSet.join('-'), stats: stats,
-    qs: qs.map(q => {
-      const mine = name ? today.filter(r => r[1] === name && Number(r[2]) === q.row)[0] : null;
-      const pm = name ? wPerm_(q, name, mon) : q.opts.map((x, i) => i);
+  const m = name ? wMine_(all, name, mon) : { att: 1, ans: {} };
+  const ord = name ? wOrd_(qs.length, name, mon, m.att) : qs.map((x, i) => i);
+  const out = {
+    id: mon + '-' + rowsSet.join('-'), stats: stats, attempt: m.att,
+    qs: ord.map(i => {
+      const q = qs[i], mine = m.ans[q.row];
+      const pm = name ? wPerm_(q, name, mon, m.att) : q.opts.map((x, j) => j);
       const o = { q: q.q, opts: pm.map(j => q.opts[j]) };
-      if (mine) o.done = { c: pm.indexOf(Number(mine[3]) - 1) + 1, ok: !!mine[4], ans: pm.indexOf(q.ans - 1) + 1, ex: q.ex };
+      if (mine) o.done = { c: pm.indexOf(Number(mine[3]) - 1) + 1, ok: Number(mine[4]) > 0, ans: pm.indexOf(q.ans - 1) + 1, ex: q.ex };
       return o;
     })
   };
+  if (name && people[name] && people[name].n >= qs.length) out.first = people[name].ok; // 첫 도전 점수
+  const curOk = out.qs.filter(o => o.done && o.done.ok).length, curFin = out.qs.every(o => o.done);
+  out.canRetry = !!name && curFin && curOk <= qs.length - RETRY_GAP;
+  return out;
 }
 function answer_(name, qi, c) {
   const qs = todayQuiz_(name);
   if (!qs || !qs[qi]) return { err: 'noquiz' };
-  const q = qs[qi], t = ymd_(), s = answerTab_();
-  const mon = monday_();
-  const mineRows = rows_(s, 5).filter(r => Number(r[0]) >= mon && r[1] === name);
-  if (mineRows.some(r => Number(r[2]) === q.row)) return { already: true };
+  const t = ymd_(), s = answerTab_(), mon = monday_();
+  const m = wMine_(rows_(s, 7), name, mon), ord = wOrd_(qs.length, name, mon, m.att);
+  const q = qs[ord[qi]]; if (!q) return { err: 'noquiz' };
+  if (m.ans[q.row]) return { already: true };
   if (!(c >= 1 && c <= q.opts.length)) return { err: 'choice' };
-  c = wPerm_(q, name, mon)[c - 1] + 1; // 화면 번호 → 시트 원래 번호로 기록
+  c = wPerm_(q, name, mon, m.att)[c - 1] + 1; // 화면 번호 → 시트 원래 번호로 기록
   const ok = c === q.ans;
-  s.appendRow([t, name, q.row, c, ok ? 1 : 0, new Date()]);
+  s.appendRow([t, name, q.row, c, ok ? 1 : 0, new Date(), m.att]);
   const rowsSet = qs.map(x => x.row);
-  const mine = mineRows.filter(r => rowsSet.indexOf(Number(r[2])) >= 0).concat([[t, name, q.row, c, ok ? 1 : 0]]);
-  const allDone = mine.length >= qs.length, allOk = allDone && mine.every(r => r[4]);
-  stamp_(name, allOk); // 퀴즈를 풀면 출석 도장, 모두 맞히면 골드 도장
+  const mine = Object.keys(m.ans).map(k => m.ans[k]).filter(r => rowsSet.indexOf(Number(r[2])) >= 0).concat([[t, name, q.row, c, ok ? 1 : 0]]);
+  const allOk = m.att === 1 && mine.length >= qs.length && mine.every(r => Number(r[4]) > 0);
+  stamp_(name, allOk); // 퀴즈를 풀면 출석 도장, 첫 도전에 모두 맞히면 골드 도장(코인)
   return { ok: ok };
+}
+function retry_(name) {
+  const qs = todayQuiz_(name); if (!qs) return { err: 'noquiz' };
+  const s = answerTab_(), mon = monday_(), m = wMine_(rows_(s, 7), name, mon);
+  const rowsSet = qs.map(x => x.row), done = rowsSet.filter(r => m.ans[r]);
+  if (done.length < qs.length) return { err: 'unfinished' };
+  const ok = done.filter(r => Number(m.ans[r][4]) > 0).length;
+  if (ok > qs.length - RETRY_GAP) return { err: 'noretry' };
+  s.appendRow([ymd_(), name, 'start', '', '', new Date(), m.att + 1]);
+  return { retry: m.att + 1 };
 }
 
 /* ---------- 특별 퀴즈 (예: 알리페이) ----------

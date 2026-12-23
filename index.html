@@ -325,7 +325,7 @@ function gv(sheet,range,fn){const cb='__lq'+(++reqN);const sc=document.createEle
   sc.onerror=()=>{delete window[cb];sc.remove()};document.head.append(sc)}
 function loadDone(){const t=new Date();const dw=(t.getDay()+6)%7;const m=new Date(t.getFullYear(),t.getMonth(),t.getDate()-dw);
   const mon=m.getFullYear()*10000+(m.getMonth()+1)*100+m.getDate();
-  gv('answers','A2:C5000',rows=>{const w={};for(const r of rows){if(Number(r[0])<mon)continue;const n=String(r[1]).trim();(w[n]=w[n]||new Set()).add(String(r[2]))}S.qdone={...(S.qdone||{}),w};render()});
+  gv('answers','A2:C5000',rows=>{const w={};for(const r of rows){if(Number(r[0])<mon||String(r[2])==='start')continue;const n=String(r[1]).trim();(w[n]=w[n]||new Set()).add(String(r[2]))}S.qdone={...(S.qdone||{}),w};render()});
   gv('sanswers','A2:G5000',rows=>{const a={};for(const r of rows){if(String(r[4])==='start')continue;const n=String(r[1]).trim(),k=String(r[2])+'#'+String(r[3]);((a[n]=a[n]||{})[k]=a[n][k]||new Set()).add(String(r[4]))}S.qdone={...(S.qdone||{}),s:a};render()})}
 function rankOf(list,key){const s=[...list].sort((a,b)=>b[key]-a[key]||a.n.localeCompare(b.n,'ko'));let prev=null,rk=0;return s.map((m,i)=>{if(m[key]!==prev){rk=i+1;prev=m[key]}return {...m,rk}})}
 
@@ -372,14 +372,15 @@ function doStamp(){if(Q.busy||!S.me)return;Q.busy=true;render();const who=S.me;
     .catch(()=>{Q.busy=false;toast('도장을 못 찍었어요. 다시 눌러 주세요');render()})}
 function qzDone(qz){return qz?qz.qs.filter(q=>q.done).length:0}
 function quizBar(){const st=anyState();if(!QUIZ_ON||!API||!st||!st.quiz)return null;const mine=curState();const qz=mine&&mine.quiz;const n=qz?qz.qs.length:st.quiz.qs.length,dn=qzDone(qz);
-  if(qz&&dn>=n&&!Q.open)return null; // 다 풀면 다음 주 퀴즈가 열릴 때까지 숨김
+  if(qz&&dn>=n&&!qz.canRetry&&!Q.open)return null; // 다 풀면 다음 주 퀴즈가 열릴 때까지 숨김 (다시 풀 수 있으면 보여요)
+  const rt=qz&&dn>=n&&qz.canRetry;
   const pf=(st.quiz.stats&&st.quiz.stats.perfect)||0;
-  return h('button',{class:'qbar',onclick:()=>openQuiz('w')},h('span',{class:'qt'},h('span',{},'🍋 이번 주 퀴즈 도착!'),
+  return h('button',{class:'qbar',onclick:()=>openQuiz('w')},h('span',{class:'qt'},h('span',{},rt?'🍋 이번 주 퀴즈 · 다시 풀 수 있어요':'🍋 이번 주 퀴즈 도착!'),
     h('span',{class:'qpf'+(pf?' on':'')},pf?h('span',{},'🏅 벌써 ',h('b',{},pf+'명'),' 만점!'):'첫 만점의 주인공이 되어 보세요'),
     (()=>{const tot=(S.data&&S.data.members||[]).length,fin=(st.quiz.stats&&st.quiz.stats.n)||0,left=Math.max(0,tot-fin);
       return tot?h('span',{class:'qleft'},left?h('span',{},'아직 안 푼 사람 ',h('b',{},left+'명'),` · ${fin}/${tot}명 참여`):'🎉 모두 참여 완료!'):null})(),
     h('span',{class:'qpen'},'⚠️ 일요일까지 안 풀거나 다 틀리면 −2코인')),
-    h('span',{class:'go'},dn?`이어서 풀기 (${dn}/${n}) →`:`${n}문제 풀기 →`))}
+    h('span',{class:'go'},rt?'다시 풀기 →':dn?`이어서 풀기 (${dn}/${n}) →`:`${n}문제 풀기 →`))}
 function sqBar(){const st=anyState();if(!API||!st||!st.sq)return null;const z=st.sq,mine=curState(),mz=mine&&mine.sq;
   const e=String(z.end),end=`${+e.slice(4,6)}/${+e.slice(6,8)}`;const done=mz&&mz.best!=null,must=done&&z.n-mz.best>=2;
   return h('button',{class:'qbar sqbar',onclick:()=>openQuiz('s')},h('span',{class:'qt'},h('span',{},`💳 ${z.key} 퀴즈`),
@@ -392,7 +393,7 @@ function sqResult(){const r=SQ_RESULT;if(!r)return null;const t=new Date();const
   return h('div',{class:'sqmini'},h('b',{},`💳 ${r.key} 퀴즈 결과`),` ${r.took}/${r.tot}명 응시(${Math.round(r.took/r.tot*100)}%) · 만점 ${r.perfect}명`)}
 function openQuiz(m){Q.mode=m==='s'?'s':'w';Q.open=true;Q.pick=null;Q.view=null;renderSheet()}
 function retrySq(){if(Q.busy||!S.me)return;Q.busy=true;renderSheet();const who=S.me;
-  api({a:'sretry',name:who}).then(j=>{Q.st[who]=j;Q.busy=false;Q.view=null;render();renderSheet()})
+  api({a:Q.mode==='s'?'sretry':'retry',name:who}).then(j=>{Q.st[who]=j;Q.busy=false;Q.view=null;render();renderSheet()})
     .catch(()=>{Q.busy=false;toast('다시 시작하지 못했어요. 잠시 후 눌러 주세요');renderSheet()})}
 function closeQuiz(){Q.open=false;renderSheet();render()}
 function renderSheet(){let el=document.getElementById('qsheet');if(!Q.open){if(el)el.remove();return}
@@ -403,21 +404,21 @@ function sheetBody(){const st=curState()||anyState();const qz=qzOf(st);const SQ=
   const box=h('div',{class:'sheet',role:'dialog','aria-modal':'true','aria-label':title},h('span',{class:'grab'}),head);
   if(!qz){box.append(h('div',{class:'note'},SQ?'지금은 열린 퀴즈가 없어요.':'이번 주 퀴즈는 아직 열리지 않았어요.'));return box}
   if(!S.me){const names=(S.data?S.data.members:[]).map(m=>m.n).sort((a,b)=>a.localeCompare(b,'ko'));
-    box.append(h('div',{class:'q'},'누구세요?'),h('div',{class:'meta'},SQ?'이름을 고르면 퀴즈가 시작돼요. 기록이 남아요.':`이름을 고르면 퀴즈가 시작돼요. ${qz.qs.length}문제 모두 맞히면 골드 도장!`),
+    box.append(h('div',{class:'q'},'누구세요?'),h('div',{class:'meta'},SQ?'이름을 고르면 퀴즈가 시작돼요. 기록이 남아요.':`이름을 고르면 퀴즈가 시작돼요. 첫 도전에 ${qz.qs.length}문제 모두 맞히면 골드 도장 +1코인!`),
       h('div',{class:'picker'},names.map(n=>h('button',{class:'chip',onclick:()=>{S.me=n;try{localStorage.setItem('lemoncoin.me',n)}catch(e){}render();refreshState();renderSheet()}},n))));return box}
   const mine=curState();if(!mine){box.append(h('div',{class:'note'},'불러오는 중…'));return box}
   const z=qzOf(mine);if(!z){box.append(h('div',{class:'note'},'지금은 열린 퀴즈가 없어요.'));return box}const n=z.qs.length,dn=qzDone(z);
   // 보여줄 문제: 직접 고른 번호(Q.view) → 아직 안 푼 첫 문제 → 다 풀었으면 요약
   let qi=Q.view;if(qi==null){qi=z.qs.findIndex(q=>!q.done);if(qi<0)qi=-1}
   if(qi===-1){const ok=z.qs.filter(q=>q.done.ok).length,s=z.stats||{n:0,perfect:0},pct=s.n?Math.round(s.perfect/s.n*100):0;
-    box.append(h('div',{class:'meta'},SQ?`${S.me}의 결과 · ${z.attempt||1}번째 도전`:`${S.me}의 결과`),h('div',{class:'q'},ok===n?`${n}문제 모두 정답! 🎉`:`${n}문제 중 ${ok}개 정답`),
-      h('div',{class:'res'+(ok===n?'':' no')},SQ?(ok===n?'완벽해요! 기록이 남았어요.':(n-(z.best??ok)>=2?`2개 이상 틀려서 다시 풀기가 필수예요. 1개 이하로 틀릴 때까지 다시 풀어 주세요.`:`최고 점수 ${z.best??ok}/${n}로 기록돼요.`)):(ok===n?'오늘 도장이 골드로 바뀌었어요. 새 문제는 다음 주 화요일에 나와요.':'출석 도장은 찍혔어요. 다음 주 퀴즈에서 골드 도장 도전!')),
-      SQ&&n-(z.best??ok)>=2?h('button',{class:'qretry',disabled:Q.busy,onclick:retrySq},Q.busy?'준비 중…':'🔁 다시 풀기'):null,
+    box.append(h('div',{class:'meta'},SQ||(z.attempt||1)>1?`${S.me}의 결과 · ${z.attempt||1}번째 도전`:`${S.me}의 결과`),h('div',{class:'q'},ok===n?`${n}문제 모두 정답! 🎉`:`${n}문제 중 ${ok}개 정답`),
+      h('div',{class:'res'+(ok===n?'':' no')},SQ?(ok===n?'완벽해요! 기록이 남았어요.':(n-(z.best??ok)>=2?`2개 이상 틀려서 다시 풀기가 필수예요. 1개 이하로 틀릴 때까지 다시 풀어 주세요.`:`최고 점수 ${z.best??ok}/${n}로 기록돼요.`)):(z.canRetry?`${ok}개 맞혔어요. ${n-2}개 이하라 다시 풀 수 있어요. 코인은 첫 도전 만점에만 나가요.`:(z.attempt||1)>1?'다시 푼 결과예요. 코인은 첫 도전 만점에만 나가요.':ok===n?'오늘 도장이 골드로 바뀌었어요. +1코인! 새 문제는 다음 주 화요일에 나와요.':'출석 도장은 찍혔어요. 다음 주 퀴즈에서 골드 도장 도전!')),
+      (SQ?n-(z.best??ok)>=2:z.canRetry)?h('button',{class:'qretry',disabled:Q.busy,onclick:retrySq},Q.busy?'준비 중…':'🔁 다시 풀기'):null,
       h('div',{class:'opts'},z.qs.map((q,i)=>h('button',{class:'opt',onclick:()=>{Q.view=i;renderSheet()}},`${q.done.ok?'✓':'✕'}  ${i+1}. ${q.q}`))),
       SQ?h('div',{class:'qstat'},`${s.n}명 응시 · 만점 ${s.perfect}명`):h('div',{class:'qstat'},'모두 맞힌 사람',h('span',{class:'bar'},h('i',{style:`width:${pct}%`})),`${s.perfect}명 / ${s.n}명 참여`));
     return box}
   const q=z.qs[qi],d=q.done;
-  box.append(h('div',{class:'meta'},SQ?`${S.me} · ${z.attempt||1}번째 도전 · ${qi+1} / ${n}`:`${S.me}의 도전 · ${qi+1} / ${n}`),h('div',{class:'q'},q.q),
+  box.append(h('div',{class:'meta'},SQ||(z.attempt||1)>1?`${S.me} · ${z.attempt||1}번째 도전 · ${qi+1} / ${n}`:`${S.me}의 도전 · ${qi+1} / ${n}`),h('div',{class:'q'},q.q),
     h('div',{class:'opts'},q.opts.map((o,i)=>{const k=i+1;let cls='opt',pre='';
       if(d){if(k===d.ans){cls+=' ok';pre='✓ '}else if(k===d.c){cls+=' no';pre='✕ '}}else if(Q.pick===k)cls+=' ok';
       return h('button',{class:cls,disabled:!!d||Q.busy,onclick:()=>answerQuiz(qi,k)},pre+o)})));
