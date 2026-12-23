@@ -381,7 +381,14 @@ function quizBar(){const st=anyState();if(!QUIZ_ON||!API||!st||!st.quiz)return n
       return tot?h('span',{class:'qleft'},left?h('span',{},'아직 안 푼 사람 ',h('b',{},left+'명'),` · ${fin}/${tot}명 참여`):'🎉 모두 참여 완료!'):null})(),
     h('span',{class:'qpen'},'⚠️ 일요일까지 안 풀거나 다 틀리면 −2코인')),
     h('span',{class:'go'},rt?'다시 풀기 →':dn?`이어서 풀기 (${dn}/${n}) →`:`${n}문제 풀기 →`))}
+// 배포 없이 쓰는 레몬 퀴즈 재도전: 시트 settings의 특별 퀴즈 이름이 이 값이면 '다시 풀기'로 써요
+const RETRY_KEY='레몬 재도전';
+const isRT=z=>!!(z&&z.key===RETRY_KEY);
+function wkLow(st){const q=st&&st.quiz;if(!q||!q.qs.length||!q.qs.every(x=>x.done))return false;return q.qs.filter(x=>x.done.ok).length<=q.qs.length-2}
 function sqBar(){const st=anyState();if(!API||!st||!st.sq)return null;const z=st.sq,mine=curState(),mz=mine&&mine.sq;
+  if(isRT(z)){if(!mine||!wkLow(mine))return null;const passed=mz&&mz.best!=null&&z.n-mz.best<2;if(passed)return null;
+    return h('button',{class:'qbar sqbar',onclick:()=>openQuiz('s')},h('span',{class:'qt'},h('span',{},'🔁 레몬 퀴즈 다시 풀기'),
+      h('span',{class:'qpf must'},'3개 이하로 맞혀서 다시 풀 수 있어요'),h('span',{class:'qleft'},'코인은 첫 도전 만점에만 나가요')),h('span',{class:'go'},'다시 풀기 →'))}
   const e=String(z.end),end=`${+e.slice(4,6)}/${+e.slice(6,8)}`;const done=mz&&mz.best!=null,must=done&&z.n-mz.best>=2;
   return h('button',{class:'qbar sqbar',onclick:()=>openQuiz('s')},h('span',{class:'qt'},h('span',{},`💳 ${z.key} 퀴즈`),
     h('span',{class:'qpf'+(done&&!must?' on':'')+(must?' must':'')},must?h('span',{},'⚠️ 2개 이상 틀림 · 다시 풀기 필수 ',h('b',{},`${mz.best}/${z.n}`)):done?h('span',{},'✓ 응시 완료 · 최고 ',h('b',{},`${mz.best}/${z.n}`)):`${end}까지 · 안 풀면 −2코인`),
@@ -399,7 +406,7 @@ function closeQuiz(){Q.open=false;renderSheet();render()}
 function renderSheet(){let el=document.getElementById('qsheet');if(!Q.open){if(el)el.remove();return}
   const body=sheetBody();if(!el){el=h('div',{id:'qsheet',class:'scrim',onclick:e=>{if(e.target===el)closeQuiz()}});document.body.append(el)}
   el.replaceChildren(body)}
-function sheetBody(){const st=curState()||anyState();const qz=qzOf(st);const SQ=Q.mode==='s';const title=SQ&&qz?`${qz.key} 퀴즈`:'이번 주 퀴즈';
+function sheetBody(){const st=curState()||anyState();const qz=qzOf(st);const SQ=Q.mode==='s';const RT=SQ&&isRT(qz);const title=RT?'레몬 퀴즈 다시 풀기':SQ&&qz?`${qz.key} 퀴즈`:'이번 주 퀴즈';
   const head=h('div',{class:'q-h'},title,h('button',{class:'x','aria-label':'닫기',onclick:closeQuiz},'×'));
   const box=h('div',{class:'sheet',role:'dialog','aria-modal':'true','aria-label':title},h('span',{class:'grab'}),head);
   if(!qz){box.append(h('div',{class:'note'},SQ?'지금은 열린 퀴즈가 없어요.':'이번 주 퀴즈는 아직 열리지 않았어요.'));return box}
@@ -411,14 +418,14 @@ function sheetBody(){const st=curState()||anyState();const qz=qzOf(st);const SQ=
   // 보여줄 문제: 직접 고른 번호(Q.view) → 아직 안 푼 첫 문제 → 다 풀었으면 요약
   let qi=Q.view;if(qi==null){qi=z.qs.findIndex(q=>!q.done);if(qi<0)qi=-1}
   if(qi===-1){const ok=z.qs.filter(q=>q.done.ok).length,s=z.stats||{n:0,perfect:0},pct=s.n?Math.round(s.perfect/s.n*100):0;
-    box.append(h('div',{class:'meta'},SQ||(z.attempt||1)>1?`${S.me}의 결과 · ${z.attempt||1}번째 도전`:`${S.me}의 결과`),h('div',{class:'q'},ok===n?`${n}문제 모두 정답! 🎉`:`${n}문제 중 ${ok}개 정답`),
-      h('div',{class:'res'+(ok===n?'':' no')},SQ?(ok===n?'완벽해요! 기록이 남았어요.':(n-(z.best??ok)>=2?`2개 이상 틀려서 다시 풀기가 필수예요. 1개 이하로 틀릴 때까지 다시 풀어 주세요.`:`최고 점수 ${z.best??ok}/${n}로 기록돼요.`)):(z.canRetry?`${ok}개 맞혔어요. ${n-2}개 이하라 다시 풀 수 있어요. 코인은 첫 도전 만점에만 나가요.`:(z.attempt||1)>1?'다시 푼 결과예요. 코인은 첫 도전 만점에만 나가요.':ok===n?'오늘 도장이 골드로 바뀌었어요. +1코인! 새 문제는 다음 주 화요일에 나와요.':'출석 도장은 찍혔어요. 다음 주 퀴즈에서 골드 도장 도전!')),
-      (SQ?n-(z.best??ok)>=2:z.canRetry)?h('button',{class:'qretry',disabled:Q.busy,onclick:retrySq},Q.busy?'준비 중…':'🔁 다시 풀기'):null,
+    box.append(h('div',{class:'meta'},SQ||(z.attempt||1)>1?`${S.me}의 결과 · ${(z.attempt||1)+(RT?1:0)}번째 도전`:`${S.me}의 결과`),h('div',{class:'q'},ok===n?`${n}문제 모두 정답! 🎉`:`${n}문제 중 ${ok}개 정답`),
+      h('div',{class:'res'+(ok===n?'':' no')},RT?(ok===n?'다시 풀어서 모두 맞혔어요! 코인은 첫 도전 만점에만 나가요.':n-ok>=2?`${ok}개 맞혔어요. 3개 이하라 한 번 더 풀 수 있어요.`:`통과! ${ok}/${n} 맞혔어요.`):SQ?(ok===n?'완벽해요! 기록이 남았어요.':(n-(z.best??ok)>=2?`2개 이상 틀려서 다시 풀기가 필수예요. 1개 이하로 틀릴 때까지 다시 풀어 주세요.`:`최고 점수 ${z.best??ok}/${n}로 기록돼요.`)):(z.canRetry||(wkLow(mine)&&isRT(mine.sq))?`${ok}개 맞혔어요. ${n-2}개 이하라 다시 풀 수 있어요. 코인은 첫 도전 만점에만 나가요.`:(z.attempt||1)>1?'다시 푼 결과예요. 코인은 첫 도전 만점에만 나가요.':ok===n?'오늘 도장이 골드로 바뀌었어요. +1코인! 새 문제는 다음 주 화요일에 나와요.':'출석 도장은 찍혔어요. 다음 주 퀴즈에서 골드 도장 도전!')),
+      (RT?n-ok>=2:SQ?n-(z.best??ok)>=2:(z.canRetry||(wkLow(mine)&&isRT(mine.sq))))?h('button',{class:'qretry',disabled:Q.busy,onclick:()=>(!SQ&&!z.canRetry)?openQuiz('s'):retrySq()},Q.busy?'준비 중…':'🔁 다시 풀기'):null,
       h('div',{class:'opts'},z.qs.map((q,i)=>h('button',{class:'opt',onclick:()=>{Q.view=i;renderSheet()}},`${q.done.ok?'✓':'✕'}  ${i+1}. ${q.q}`))),
-      SQ?h('div',{class:'qstat'},`${s.n}명 응시 · 만점 ${s.perfect}명`):h('div',{class:'qstat'},'모두 맞힌 사람',h('span',{class:'bar'},h('i',{style:`width:${pct}%`})),`${s.perfect}명 / ${s.n}명 참여`));
+      RT?null:SQ?h('div',{class:'qstat'},`${s.n}명 응시 · 만점 ${s.perfect}명`):h('div',{class:'qstat'},'모두 맞힌 사람',h('span',{class:'bar'},h('i',{style:`width:${pct}%`})),`${s.perfect}명 / ${s.n}명 참여`));
     return box}
   const q=z.qs[qi],d=q.done;
-  box.append(h('div',{class:'meta'},SQ||(z.attempt||1)>1?`${S.me} · ${z.attempt||1}번째 도전 · ${qi+1} / ${n}`:`${S.me}의 도전 · ${qi+1} / ${n}`),h('div',{class:'q'},q.q),
+  box.append(h('div',{class:'meta'},SQ||(z.attempt||1)>1?`${S.me} · ${(z.attempt||1)+(RT?1:0)}번째 도전 · ${qi+1} / ${n}`:`${S.me}의 도전 · ${qi+1} / ${n}`),h('div',{class:'q'},q.q),
     h('div',{class:'opts'},q.opts.map((o,i)=>{const k=i+1;let cls='opt',pre='';
       if(d){if(k===d.ans){cls+=' ok';pre='✓ '}else if(k===d.c){cls+=' no';pre='✕ '}}else if(Q.pick===k)cls+=' ok';
       return h('button',{class:cls,disabled:!!d||Q.busy,onclick:()=>answerQuiz(qi,k)},pre+o)})));
@@ -520,7 +527,7 @@ function actView(){const t=new Date();const td=t.getFullYear()+'-'+String(t.getM
   // 팀 카드에서 이름을 누르면 그 사람의 '내 코인'으로 바로 이동
   const pick=n=>{S.me=n;try{localStorage.setItem('lemoncoin.me',n)}catch(e){}render();if(!Q.st[n])refreshState();
     requestAnimationFrame(()=>{const c=document.getElementById('mecard');if(c)c.scrollIntoView({behavior:'smooth',block:'start'})})};
-  const st0=anyState(),qd=S.qdone||{};const wq=st0&&st0.quiz?st0.quiz.qs.length:0,sqz=st0&&st0.sq;
+  const st0=anyState(),qd=S.qdone||{};const wq=st0&&st0.quiz?st0.quiz.qs.length:0,sqz=st0&&st0.sq&&!isRT(st0.sq)?st0.sq:null;
   const okW=n=>wq&&qd.w&&qd.w[n]&&qd.w[n].size>=wq,okS=n=>sqz&&qd.s&&qd.s[n]&&Object.keys(qd.s[n]).some(k=>k.startsWith(sqz.key+'#')&&qd.s[n][k].size>=sqz.n);
   const shown=!!((wq&&qd.w)||(sqz&&qd.s));const all=n=>(!wq||okW(n))&&(!sqz||okS(n));
   const P=(n,cls,role)=>h('button',{type:'button',class:'act-p'+cls+(n===me?' me':'')+(shown&&!all(n)?' todo':''),'aria-pressed':String(n===me),onclick:()=>pick(n)},role?h('b',{},role):null,n,
