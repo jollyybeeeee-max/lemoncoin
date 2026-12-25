@@ -85,6 +85,7 @@ h1{font-family:var(--display);font-weight:400;font-size:30px;line-height:1;margi
 .act-p b{font-size:11px;color:var(--muted);font-weight:700}
 .act-p.lead{background:var(--lemon);border-color:var(--lemon);color:var(--on-lemon);font-weight:700}
 .act-p.lead b{color:var(--on-lemon)}
+.act-top.solo{grid-template-columns:1fr}
 .act-p.sub{background:var(--lemon-soft);border-color:var(--lemon-soft);font-weight:600}
 .act-p.me{border-color:var(--ink);font-weight:700}
 .act-rule{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:13px;color:var(--muted)}
@@ -516,8 +517,8 @@ function stamp(){const d=S.data;const live=document.getElementById('live'),up=do
 
 // 액티베이션 팀 (12/14~12/27) — 기간이 끝나면 자동으로 숨겨져요
 const ACT={start:'2026-12-14',end:'2026-12-27',teams:[
-  {name:'형진팀',lead:'형진',sub:'진희',members:['세희','예설','효연','관재','현지','은주','유민','서영','진미']},
-  {name:'동기팀',lead:'동기',sub:'기연',members:['창환','지은','수진','경민','정우','지원','예린','지우','예서']}]};
+  {name:'형진팀',lead:'형진',members:['진희','세희','예설','효연','관재','현지','은주','유민','서영','진미']},
+  {name:'동기팀',lead:'동기',members:['기연','창환','지은','수진','경민','정우','지원','예린','지우','예서']}]};
 function actView(){const t=new Date();const td=t.getFullYear()+'-'+String(t.getMonth()+1).padStart(2,'0')+'-'+String(t.getDate()).padStart(2,'0');
   if(td>ACT.end)return null;
   const day=s=>{const [y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d)};
@@ -532,13 +533,13 @@ function actView(){const t=new Date();const td=t.getFullYear()+'-'+String(t.getM
   const shown=!!((wq&&qd.w)||(sqz&&qd.s));const all=n=>(!wq||okW(n))&&(!sqz||okS(n));
   const P=(n,cls,role)=>h('button',{type:'button',class:'act-p'+cls+(n===me?' me':'')+(shown&&!all(n)?' todo':''),'aria-pressed':String(n===me),onclick:()=>pick(n)},role?h('b',{},role):null,n,
     shown&&(okW(n)||okS(n))?h('i',{class:'act-q'},(okW(n)?'🍋':'')+(okS(n)?'💳':'')):null);
-  const cnt=(tm,f)=>[tm.lead,tm.sub,...tm.members].filter(f).length,sz=tm=>2+tm.members.length;
+  const cnt=(tm,f)=>[tm.lead,tm.sub,...tm.members].filter(Boolean).filter(f).length,sz=tm=>(tm.sub?2:1)+tm.members.length;
   const team=tm=>{const mine=me&&[tm.lead,tm.sub,...tm.members].includes(me);
     return h('div',{class:'act-team'+(mine?' mine':'')},
       h('div',{class:'act-name'},tm.name,mine?h('span',{class:'act-me'},'내 팀'):null),
       shown?h('div',{class:'act-qc'},wq?h('span',{},`🍋 ${cnt(tm,okW)}/${sz(tm)}`):null,sqz?h('span',{},`💳 ${cnt(tm,okS)}/${sz(tm)}`):null):null,
       h('div',{class:'act-ppl'},
-        h('div',{class:'act-top'},P(tm.lead,' lead','팀장'),P(tm.sub,' sub','부팀장')),
+        h('div',{class:'act-top'+(tm.sub?'':' solo')},P(tm.lead,' lead','팀장'),tm.sub?P(tm.sub,' sub','부팀장'):null),
         h('div',{class:'act-mem'},tm.members.map(n=>P(n,'',null)))))};
   const A=S.act||[];const tot=[A.reduce((x,r)=>x+r.a,0),A.reduce((x,r)=>x+r.b,0)];const last=A[A.length-1];
   const mx=Math.max(1,...tot);const cps=A.filter(r=>r.cp).map(r=>r.cp);
