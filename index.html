@@ -312,7 +312,7 @@ function load(){const cb='__lc'+(++reqN);const sc=document.createElement('script
   sc.src=`https://docs.google.com/spreadsheets/d/${SHEET_ID}/gviz/tq?tqx=out:json;responseHandler:${cb}&sheet=public&range=A1&headers=0&t=${Date.now()}`;
   sc.onerror=fail;setTimeout(fail,15000);document.head.append(sc)}
 
-// 액티베이션 점수: 시트 'act' 탭 (날짜, 진희팀, 기연팀, 메모, 체크포인트)
+// 액티베이션 점수: 시트 'act' 탭 (날짜, 형진팀(옛 진희팀), 동기팀(옛 기연팀), 메모, 체크포인트)
 function loadAct(){const cb='__la'+(++reqN);const sc=document.createElement('script');
   window[cb]=resp=>{delete window[cb];sc.remove();try{const rows=(resp.table.rows||[]).map(r=>(r.c||[]).map(c=>c?(c.v??c.f??''):''))
       .filter(r=>/\d{4}/.test(String(r[0])));S.act=rows.map(r=>({d:String(r[0]),a:Number(r[1])||0,b:Number(r[2])||0,memo:String(r[3]||''),cp:String(r[4]||'')}));render()}catch(e){}};
@@ -516,8 +516,8 @@ function stamp(){const d=S.data;const live=document.getElementById('live'),up=do
 
 // 액티베이션 팀 (12/14~12/27) — 기간이 끝나면 자동으로 숨겨져요
 const ACT={start:'2026-12-14',end:'2026-12-27',teams:[
-  {name:'진희팀',lead:'진희',sub:'형진',members:['세희','예설','효연','관재','현지','은주','유민','서영','진미']},
-  {name:'기연팀',lead:'기연',sub:'동기',members:['창환','지은','수진','경민','정우','지원','예린','지우','예서']}]};
+  {name:'형진팀',lead:'형진',sub:'진희',members:['세희','예설','효연','관재','현지','은주','유민','서영','진미']},
+  {name:'동기팀',lead:'동기',sub:'기연',members:['창환','지은','수진','경민','정우','지원','예린','지우','예서']}]};
 function actView(){const t=new Date();const td=t.getFullYear()+'-'+String(t.getMonth()+1).padStart(2,'0')+'-'+String(t.getDate()).padStart(2,'0');
   if(td>ACT.end)return null;
   const day=s=>{const [y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d)};
