@@ -316,7 +316,8 @@ function load(){const cb='__lc'+(++reqN);const sc=document.createElement('script
 // 액티베이션 점수: 시트 'act' 탭 (날짜, 형진팀(옛 진희팀), 동기팀(옛 기연팀), 메모, 체크포인트)
 function loadAct(){const cb='__la'+(++reqN);const sc=document.createElement('script');
   window[cb]=resp=>{delete window[cb];sc.remove();try{const rows=(resp.table.rows||[]).map(r=>(r.c||[]).map(c=>c?(c.v??c.f??''):''))
-      .filter(r=>/\d{4}/.test(String(r[0])));S.act=rows.map(r=>({d:String(r[0]),a:Number(r[1])||0,b:Number(r[2])||0,memo:String(r[3]||''),cp:String(r[4]||'')}));render()}catch(e){}};
+      .filter(r=>/\d{4}/.test(String(r[0])));const nd=v=>{const m=String(v).match(/^Date\((\d{4}),(\d{1,2}),(\d{1,2})/);return m?`${m[1]}-${String(+m[2]+1).padStart(2,'0')}-${m[3].padStart(2,'0')}`:String(v)}; // 날짜 칸이면 gviz가 Date(y,m,d)로 줘요
+      S.act=rows.map(r=>({d:nd(r[0]),a:Number(r[1])||0,b:Number(r[2])||0,memo:String(r[3]||''),cp:String(r[4]||'')}));render()}catch(e){}};
   sc.src=`https://docs.google.com/spreadsheets/d/${SHEET_ID}/gviz/tq?tqx=out:json;responseHandler:${cb}&sheet=act&range=A2:E60&headers=0&t=${Date.now()}`;
   sc.onerror=()=>{delete window[cb];sc.remove()};document.head.append(sc)}
 // 퀴즈 완료 표시: 시트 answers(레몬 퀴즈)·sanswers(특별 퀴즈) 탭
