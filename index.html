@@ -78,7 +78,7 @@ h1{font-family:var(--display);font-weight:400;font-size:30px;line-height:1;margi
 .act-top .act-p b{font-size:10px}
 .act-p{position:relative}.act-q{position:absolute;top:-7px;right:-3px;font-style:normal;font-size:10px;line-height:1;letter-spacing:-2px;background:#fff;border-radius:8px;padding:1px 2px;box-shadow:0 0 0 1px rgba(0,0,0,.06)}
 .act-p.todo{opacity:.5}
-.act-qc{display:flex;gap:8px;font-size:12px;font-weight:600;margin:-2px 0 6px;opacity:.85}
+.act-qc{display:inline-flex;gap:6px;font-size:12px;font-weight:600;margin-left:6px;opacity:.85;vertical-align:middle}
 .act-mem{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}
 .act-mem .act-p{text-align:center;padding:4px 2px;font-size:13.5px;white-space:nowrap}
 .act-p{font:inherit;color:inherit;cursor:pointer;font-size:14px;min-height:34px;padding:4px 12px;text-align:left;width:100%;box-sizing:border-box;border-radius:999px;background:var(--surface);border:1px solid var(--line)}
@@ -536,8 +536,7 @@ function actView(){const t=new Date();const td=t.getFullYear()+'-'+String(t.getM
   const cnt=(tm,f)=>[tm.lead,tm.sub,...tm.members].filter(Boolean).filter(f).length,sz=tm=>(tm.sub?2:1)+tm.members.length;
   const team=tm=>{const mine=me&&[tm.lead,tm.sub,...tm.members].includes(me);
     return h('div',{class:'act-team'+(mine?' mine':'')},
-      h('div',{class:'act-name'},tm.name,mine?h('span',{class:'act-me'},'내 팀'):null),
-      shown?h('div',{class:'act-qc'},wq?h('span',{},`🍋 ${cnt(tm,okW)}/${sz(tm)}`):null,sqz?h('span',{},`💳 ${cnt(tm,okS)}/${sz(tm)}`):null):null,
+      h('div',{class:'act-name'},tm.name,shown?h('span',{class:'act-qc'},wq?h('span',{},`🍋 ${cnt(tm,okW)}/${sz(tm)}`):null,sqz?h('span',{},`💳 ${cnt(tm,okS)}/${sz(tm)}`):null):null,mine?h('span',{class:'act-me'},'내 팀'):null),
       h('div',{class:'act-ppl'},
         h('div',{class:'act-top'+(tm.sub?'':' solo')},P(tm.lead,' lead','팀장'),tm.sub?P(tm.sub,' sub','부팀장'):null),
         h('div',{class:'act-mem'},tm.members.map(n=>P(n,'',null)))))};
