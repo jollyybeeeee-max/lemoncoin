@@ -460,11 +460,10 @@ function meView(d){
   if(next)card.append(h('div',{class:'goal'},h('div',{class:'t'},h('span',{},`${next.l}까지`),h('span',{},`${next.c-m.b}코인 남았어요`)),h('div',{class:'bar'},h('i',{style:`width:${Math.max(3,m.b/next.c*100)}%`}))));
   else if(T.length)card.append(h('div',{class:'goal'},h('div',{class:'t'},h('span',{},'모든 리워드를 바꿀 수 있어요'),chatBtn())));
   {const at=attView();if(at)card.append(at)}
-  const mine=d.feed.filter(f=>f.n===m.n).slice(0,5);
-  if(mine.length)card.append(h('div',{class:'recent'},h('div',{class:'meta',style:'font-weight:600'},'최근 내역'),mine.map(f=>h('div',{},h('span',{},`${md(f.d)} ${f.k==='redeem'?f.l+' 교환':f.l}`),h('span',{class:'amt '+(f.c>=0?'p':'m')},sgn(f.c))))));
-  // 패널티 차감은 전광판·전체 내역에는 안 나오고, 본인 이름을 골랐을 때만 보여요
-  const pens=(m.p||[]).slice(0,5);
-  if(pens.length)card.append(h('div',{class:'recent'},h('div',{class:'meta',style:'font-weight:600'},'차감 내역'),pens.map(x=>h('div',{},h('span',{},`${md(x[0])} ${x[1]}`),h('span',{class:'amt m'},sgn(x[2]))))));
+  // 받은 것·쓴 것·차감(패널티)을 날짜순으로 한 목록에 · 패널티는 전광판에는 안 나오고 여기서만 보여요
+  const mine=[...d.feed.filter(f=>f.n===m.n),...(m.p||[]).map(x=>({d:x[0],l:x[1],c:x[2],k:'penalty'}))]
+    .sort((a,b)=>String(b.d).localeCompare(String(a.d))).slice(0,6);
+  if(mine.length)card.append(h('div',{class:'recent'},h('div',{class:'meta',style:'font-weight:600'},'최근 내역'),mine.map(f=>h('div',{},h('span',{},`${md(f.d)} ${f.k==='redeem'?f.l+' 교환':f.k==='penalty'?'패널티 · '+f.l:f.l}`),h('span',{class:'amt '+(f.c>=0?'p':'m')},sgn(f.c))))));
   return card}
 
 function rankView(d){
