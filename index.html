@@ -212,7 +212,22 @@ header>.fame-btn{margin-left:auto;align-self:flex-start;flex:none;display:flex;f
 .fc b{font-weight:800}.fc.out{color:var(--muted);background:var(--line)}
 .qretry{width:100%;padding:12px;border:0;border-radius:12px;background:#1E3A5F;color:#fff;font:inherit;font-weight:700;font-size:15px;margin:4px 0 10px;cursor:pointer}.qretry:disabled{opacity:.6}
 .sqbar{background:#1E3A5F;color:#fff}.sqmini{word-break:keep-all;background:#1E3A5F;color:#DCEBFF;border-radius:12px;padding:8px 12px;font-size:12.5px;line-height:1.45}.sqmini b{color:#fff;margin-right:2px}
-.actres{background:var(--lemon);color:var(--on-lemon)}.actres b{color:var(--on-lemon)}.sqbar .go{color:#9CD3FF}.sqbar .qpf.on{color:#9CD3FF}.sqbar .qpf.must{color:#FFD27A;font-weight:700;opacity:1}
+.actwin{position:relative;overflow:hidden;border-radius:20px;padding:16px 16px 14px;background:linear-gradient(135deg,#FFE45C 0%,#F5C518 60%,#F0A81A 100%);color:#2A2100;box-shadow:0 6px 18px rgba(240,168,26,.28)}
+.actwin:before{content:'🎉';position:absolute;right:-6px;top:-10px;font-size:64px;opacity:.18;transform:rotate(18deg)}
+.aw-top{display:flex;justify-content:space-between;align-items:center;font-size:12px;font-weight:700;opacity:.8}
+.aw-tag{background:rgba(255,255,255,.45);padding:3px 9px;border-radius:999px}
+.aw-main{display:flex;align-items:center;gap:12px;margin:10px 0 12px}
+.aw-cup{font-size:44px;line-height:1;filter:drop-shadow(0 3px 4px rgba(0,0,0,.15))}
+.aw-txt{flex:1;min-width:0}
+.aw-win{font-size:24px;font-weight:900;letter-spacing:-.5px;white-space:nowrap}
+.aw-sc{font-size:15px;font-weight:700;margin-top:2px}.aw-sc b{font-size:20px;font-weight:900}.aw-gap{font-size:12.5px;font-weight:600;opacity:.75}
+.aw-prize{display:flex;flex-direction:column;align-items:center;background:#2A2100;color:#FFE45C;border-radius:14px;padding:7px 10px;line-height:1.1}
+.aw-prize b{font-size:20px;font-weight:900}.aw-prize span{font-size:10.5px;font-weight:700;color:#fff}
+.aw-bar{display:flex;height:26px;border-radius:999px;overflow:hidden;background:rgba(255,255,255,.35);font-size:12px;font-weight:800}
+.aw-bar i{font-style:normal;display:flex;align-items:center;padding:0 10px;background:#2A2100;color:#FFE45C;white-space:nowrap}
+.aw-bar i.l{background:rgba(255,255,255,.55);color:#5A4A00;justify-content:flex-end}
+.aw-foot{font-size:13.5px;font-weight:800;margin-top:10px;background:rgba(255,255,255,.45);border-radius:12px;padding:8px 10px;text-align:center}
+.sqbar .go{color:#9CD3FF}.sqbar .qpf.on{color:#9CD3FF}.sqbar .qpf.must{color:#FFD27A;font-weight:700;opacity:1}
 .qbar .qt{display:flex;flex-direction:column;gap:4px;min-width:0}
 .qbar .qpen{display:block;font-size:12px;font-weight:700;margin-top:2px;opacity:.9}
 .qbar .qpf{font-size:13px;font-weight:500;opacity:.75}
@@ -530,7 +545,15 @@ function actView(){const t=new Date();const td=t.getFullYear()+'-'+String(t.getM
   if(td>ACT.end){ // 끝나면 한 줄 결과만 (resultUntil까지)
     if(td>(ACT.resultUntil||ACT.end))return null;const A=S.act||[];if(!A.length)return null;
     const sa=A.reduce((x,r)=>x+r.a,0),sb=A.reduce((x,r)=>x+r.b,0),[ta,tb]=ACT.teams;const win=sa===sb?null:sa>sb?ta.name:tb.name;
-    return h('div',{class:'sqmini actres'},h('b',{},'🏁 SALE RACE 결과'),` ${win?win+' 우승 🎉':'무승부'} ${Math.max(sa,sb)} : ${Math.min(sa,sb)}`)}
+    const W=sa>=sb?{n:ta.name,s:sa}:{n:tb.name,s:sb},L=sa>=sb?{n:tb.name,s:sb}:{n:ta.name,s:sa},tot=Math.max(1,sa+sb);
+    return h('section',{class:'actwin'},
+      h('div',{class:'aw-top'},h('span',{class:'aw-tag'},'🏁 SALE RACE 최종 결과'),h('span',{class:'aw-date'},'12/15 – 12/27')),
+      h('div',{class:'aw-main'},h('div',{class:'aw-cup'},'🏆'),
+        h('div',{class:'aw-txt'},h('div',{class:'aw-win'},win?`${win} 우승!`:'무승부!'),
+          h('div',{class:'aw-sc'},h('b',{},String(W.s)),' : ',String(L.s),h('span',{class:'aw-gap'},win?` · ${W.s-L.s}점 차`:''))),
+        win?h('div',{class:'aw-prize'},h('b',{},'+10'),h('span',{},'전원 코인')):null),
+      h('div',{class:'aw-bar'},h('i',{style:`width:${W.s/tot*100}%`},W.n),h('i',{class:'l',style:`width:${L.s/tot*100}%`},L.n)),
+      h('div',{class:'aw-foot'},'👏 2주 동안 모두 정말 고생 많았어요! 함께 달려 줘서 고마워요 🍋'))}
   const day=s=>{const [y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d)};
   const diff=Math.round((day(ACT.start)-day(td))/86400000);
   const when=diff>0?`12/14 시작 · D-${diff}`:`진행 중 · ${1-diff}일째 / 14일`;
