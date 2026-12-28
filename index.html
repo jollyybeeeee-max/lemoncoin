@@ -553,7 +553,7 @@ function actView(){const t=new Date();const td=t.getFullYear()+'-'+String(t.getM
           h('div',{class:'aw-sc'},h('b',{},String(W.s)),' : ',String(L.s),h('span',{class:'aw-gap'},win?` · ${W.s-L.s}점 차`:''))),
         win?h('div',{class:'aw-prize'},h('b',{},'+10'),h('span',{},'전원 코인')):null),
       h('div',{class:'aw-bar'},h('i',{style:`width:${W.s/tot*100}%`},W.n),h('i',{class:'l',style:`width:${L.s/tot*100}%`},L.n)),
-      h('div',{class:'aw-foot'},'👏 2주 동안 모두 정말 고생 많았어요! 함께 달려 줘서 고마워요 🍋'))}
+      h('div',{class:'aw-foot'},'👏 2주 동안 모두 정말 고생 많았어요!'))}
   const day=s=>{const [y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d)};
   const diff=Math.round((day(ACT.start)-day(td))/86400000);
   const when=diff>0?`12/14 시작 · D-${diff}`:`진행 중 · ${1-diff}일째 / 14일`;
