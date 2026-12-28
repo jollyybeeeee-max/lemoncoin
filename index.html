@@ -211,7 +211,8 @@ header>.fame-btn{margin-left:auto;align-self:flex-start;flex:none;display:flex;f
 .fc{display:inline-block;margin-top:6px;font-size:13px;font-weight:600;color:#C2410C;background:#FFEDD5;border-radius:999px;padding:3px 10px}
 .fc b{font-weight:800}.fc.out{color:var(--muted);background:var(--line)}
 .qretry{width:100%;padding:12px;border:0;border-radius:12px;background:#1E3A5F;color:#fff;font:inherit;font-weight:700;font-size:15px;margin:4px 0 10px;cursor:pointer}.qretry:disabled{opacity:.6}
-.sqbar{background:#1E3A5F;color:#fff}.sqmini{word-break:keep-all;background:#1E3A5F;color:#DCEBFF;border-radius:12px;padding:8px 12px;font-size:12.5px;line-height:1.45}.sqmini b{color:#fff;margin-right:2px}.sqbar .go{color:#9CD3FF}.sqbar .qpf.on{color:#9CD3FF}.sqbar .qpf.must{color:#FFD27A;font-weight:700;opacity:1}
+.sqbar{background:#1E3A5F;color:#fff}.sqmini{word-break:keep-all;background:#1E3A5F;color:#DCEBFF;border-radius:12px;padding:8px 12px;font-size:12.5px;line-height:1.45}.sqmini b{color:#fff;margin-right:2px}
+.actres{background:var(--lemon);color:var(--on-lemon)}.actres b{color:var(--on-lemon)}.sqbar .go{color:#9CD3FF}.sqbar .qpf.on{color:#9CD3FF}.sqbar .qpf.must{color:#FFD27A;font-weight:700;opacity:1}
 .qbar .qt{display:flex;flex-direction:column;gap:4px;min-width:0}
 .qbar .qpen{display:block;font-size:12px;font-weight:700;margin-top:2px;opacity:.9}
 .qbar .qpf{font-size:13px;font-weight:500;opacity:.75}
@@ -522,11 +523,14 @@ function stamp(){const d=S.data;const live=document.getElementById('live'),up=do
   up.textContent=!d?(S.err?'연결하지 못했어요':'불러오는 중…'):(d.u?ago(d.u)+' 업데이트':'업데이트 시간 없음')+(S.err?' · 새 정보 확인 실패':'')}
 
 // 액티베이션 팀 (12/14~12/27) — 기간이 끝나면 자동으로 숨겨져요
-const ACT={start:'2026-12-14',end:'2026-12-27',teams:[
+const ACT={start:'2026-12-14',end:'2026-12-27',resultUntil:'2027-01-03',teams:[
   {name:'형진팀',lead:'형진',members:['진희','세희','예설','효연','관재','현지','은주','유민','서영','진미']},
   {name:'동기팀',lead:'동기',members:['기연','창환','지은','수진','경민','정우','지원','예린','지우','예서']}]};
 function actView(){const t=new Date();const td=t.getFullYear()+'-'+String(t.getMonth()+1).padStart(2,'0')+'-'+String(t.getDate()).padStart(2,'0');
-  if(td>ACT.end)return null;
+  if(td>ACT.end){ // 끝나면 한 줄 결과만 (resultUntil까지)
+    if(td>(ACT.resultUntil||ACT.end))return null;const A=S.act||[];if(!A.length)return null;
+    const sa=A.reduce((x,r)=>x+r.a,0),sb=A.reduce((x,r)=>x+r.b,0),[ta,tb]=ACT.teams;const win=sa===sb?null:sa>sb?ta.name:tb.name;
+    return h('div',{class:'sqmini actres'},h('b',{},'🏁 SALE RACE 결과'),` ${win?win+' 우승 🎉':'무승부'} ${Math.max(sa,sb)} : ${Math.min(sa,sb)}`)}
   const day=s=>{const [y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d)};
   const diff=Math.round((day(ACT.start)-day(td))/86400000);
   const when=diff>0?`12/14 시작 · D-${diff}`:`진행 중 · ${1-diff}일째 / 14일`;
