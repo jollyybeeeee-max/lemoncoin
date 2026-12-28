@@ -462,6 +462,9 @@ function meView(d){
   {const at=attView();if(at)card.append(at)}
   const mine=d.feed.filter(f=>f.n===m.n).slice(0,5);
   if(mine.length)card.append(h('div',{class:'recent'},h('div',{class:'meta',style:'font-weight:600'},'최근 내역'),mine.map(f=>h('div',{},h('span',{},`${md(f.d)} ${f.k==='redeem'?f.l+' 교환':f.l}`),h('span',{class:'amt '+(f.c>=0?'p':'m')},sgn(f.c))))));
+  // 패널티 차감은 전광판·전체 내역에는 안 나오고, 본인 이름을 골랐을 때만 보여요
+  const pens=(m.p||[]).slice(0,5);
+  if(pens.length)card.append(h('div',{class:'recent'},h('div',{class:'meta',style:'font-weight:600'},'차감 내역'),pens.map(x=>h('div',{},h('span',{},`${md(x[0])} ${x[1]}`),h('span',{class:'amt m'},sgn(x[2]))))));
   return card}
 
 function rankView(d){
