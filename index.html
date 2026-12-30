@@ -400,7 +400,7 @@ function quizBar(){const st=anyState();if(!QUIZ_ON||!API||!st||!st.quiz)return n
     h('span',{class:'qpf'+(pf?' on':'')},pf?h('span',{},'🏅 벌써 ',h('b',{},pf+'명'),' 만점!'):'첫 만점의 주인공이 되어 보세요'),
     (()=>{const tot=(S.data&&S.data.members||[]).length,fin=(st.quiz.stats&&st.quiz.stats.n)||0,left=Math.max(0,tot-fin);
       return tot?h('span',{class:'qleft'},left?h('span',{},'아직 안 푼 사람 ',h('b',{},left+'명'),` · ${fin}/${tot}명 참여`):'🎉 모두 참여 완료!'):null})(),
-    h('span',{class:'qpen'},'⚠️ 일요일까지 안 풀거나 다 틀리면 −2코인 · 2개 이하 −1코인')),
+    h('span',{class:'qpen'},'🍋 목요일까지 만점 +1 · ⚠️ 일요일까지 안 풀거나 다 틀리면 −2, 2개 이하 −1')),
     h('span',{class:'go'},rt?'다시 풀기 →':dn?`이어서 풀기 (${dn}/${n}) →`:`${n}문제 풀기 →`))}
 // 배포 없이 쓰는 레몬 퀴즈 재도전: 시트 settings의 특별 퀴즈 이름이 이 값이면 '다시 풀기'로 써요
 const RETRY_KEY='레몬 재도전';
@@ -432,7 +432,7 @@ function sheetBody(){const st=curState()||anyState();const qz=qzOf(st);const SQ=
   const box=h('div',{class:'sheet',role:'dialog','aria-modal':'true','aria-label':title},h('span',{class:'grab'}),head);
   if(!qz){box.append(h('div',{class:'note'},SQ?'지금은 열린 퀴즈가 없어요.':'이번 주 퀴즈는 아직 열리지 않았어요.'));return box}
   if(!S.me){const names=(S.data?S.data.members:[]).map(m=>m.n).sort((a,b)=>a.localeCompare(b,'ko'));
-    box.append(h('div',{class:'q'},'누구세요?'),h('div',{class:'meta'},SQ?'이름을 고르면 퀴즈가 시작돼요. 기록이 남아요.':`이름을 고르면 퀴즈가 시작돼요. 첫 도전에 ${qz.qs.length}문제 모두 맞히면 골드 도장 +1코인!`),
+    box.append(h('div',{class:'q'},'누구세요?'),h('div',{class:'meta'},SQ?'이름을 고르면 퀴즈가 시작돼요. 기록이 남아요.':`이름을 고르면 퀴즈가 시작돼요. 목요일까지 첫 도전에 ${qz.qs.length}문제 모두 맞히면 +1코인!`),
       h('div',{class:'picker'},names.map(n=>h('button',{class:'chip',onclick:()=>{S.me=n;try{localStorage.setItem('lemoncoin.me',n)}catch(e){}render();refreshState();renderSheet()}},n))));return box}
   const mine=curState();if(!mine){box.append(h('div',{class:'note'},'불러오는 중…'));return box}
   const z=qzOf(mine);if(!z){box.append(h('div',{class:'note'},'지금은 열린 퀴즈가 없어요.'));return box}const n=z.qs.length,dn=qzDone(z);
@@ -440,7 +440,7 @@ function sheetBody(){const st=curState()||anyState();const qz=qzOf(st);const SQ=
   let qi=Q.view;if(qi==null){qi=z.qs.findIndex(q=>!q.done);if(qi<0)qi=-1}
   if(qi===-1){const ok=z.qs.filter(q=>q.done.ok).length,s=z.stats||{n:0,perfect:0},pct=s.n?Math.round(s.perfect/s.n*100):0;
     box.append(h('div',{class:'meta'},SQ||(z.attempt||1)>1?`${S.me}의 결과 · ${(z.attempt||1)+(RT?1:0)}번째 도전`:`${S.me}의 결과`),h('div',{class:'q'},ok===n?`${n}문제 모두 정답! 🎉`:`${n}문제 중 ${ok}개 정답`),
-      h('div',{class:'res'+(ok===n?'':' no')},RT?(ok===n?'다시 풀어서 모두 맞혔어요! 코인은 첫 도전 만점에만 나가요.':n-ok>=2?`${ok}개 맞혔어요. 3개 이하라 한 번 더 풀 수 있어요.`:`통과! ${ok}/${n} 맞혔어요.`):SQ?(ok===n?'완벽해요! 기록이 남았어요.':(n-(z.best??ok)>=2?`2개 이상 틀려서 다시 풀기가 필수예요. 1개 이하로 틀릴 때까지 다시 풀어 주세요.`:`최고 점수 ${z.best??ok}/${n}로 기록돼요.`)):(z.canRetry||(wkLow(mine)&&isRT(mine.sq))?`${ok}개 맞혔어요. ${n-2}개 이하라 다시 풀 수 있어요. 코인은 첫 도전 만점에만 나가요.`:(z.attempt||1)>1?'다시 푼 결과예요. 코인은 첫 도전 만점에만 나가요.':ok===n?'오늘 도장이 골드로 바뀌었어요. +1코인! 새 문제는 다음 주 화요일에 나와요.':'출석 도장은 찍혔어요. 다음 주 퀴즈에서 골드 도장 도전!')),
+      h('div',{class:'res'+(ok===n?'':' no')},RT?(ok===n?'다시 풀어서 모두 맞혔어요! 코인은 첫 도전 만점에만 나가요.':n-ok>=2?`${ok}개 맞혔어요. 3개 이하라 한 번 더 풀 수 있어요.`:`통과! ${ok}/${n} 맞혔어요.`):SQ?(ok===n?'완벽해요! 기록이 남았어요.':(n-(z.best??ok)>=2?`2개 이상 틀려서 다시 풀기가 필수예요. 1개 이하로 틀릴 때까지 다시 풀어 주세요.`:`최고 점수 ${z.best??ok}/${n}로 기록돼요.`)):(z.canRetry||(wkLow(mine)&&isRT(mine.sq))?`${ok}개 맞혔어요. ${n-2}개 이하라 다시 풀 수 있어요. 코인은 첫 도전 만점에만 나가요.`:(z.attempt||1)>1?'다시 푼 결과예요. 코인은 첫 도전 만점에만 나가요.':ok===n?([5,6,0].includes(new Date().getDay())?'모두 맞혔어요! 골드 도장이 찍혔어요. 만점 코인은 목요일까지 푼 사람만 받아요.':'오늘 도장이 골드로 바뀌었어요. +1코인! 새 문제는 다음 주 화요일에 나와요.'):'출석 도장은 찍혔어요. 다음 주 퀴즈에서 골드 도장 도전!')),
       (RT?n-ok>=2:SQ?n-(z.best??ok)>=2:(z.canRetry||(wkLow(mine)&&isRT(mine.sq))))?h('button',{class:'qretry',disabled:Q.busy,onclick:()=>(!SQ&&!z.canRetry)?openQuiz('s'):retrySq()},Q.busy?'준비 중…':'🔁 다시 풀기'):null,
       h('div',{class:'opts'},z.qs.map((q,i)=>h('button',{class:'opt',onclick:()=>{Q.view=i;renderSheet()}},`${q.done.ok?'✓':'✕'}  ${i+1}. ${q.q}`))),
       RT?null:SQ?h('div',{class:'qstat'},`${s.n}명 응시 · 만점 ${s.perfect}명`):h('div',{class:'qstat'},'모두 맞힌 사람',h('span',{class:'bar'},h('i',{style:`width:${pct}%`})),`${s.perfect}명 / ${s.n}명 참여`));
